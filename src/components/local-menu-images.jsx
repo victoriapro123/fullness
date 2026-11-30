@@ -3,18 +3,37 @@ import {CARTA_IMAGE_FOLDER,CARTA_IMAGE_LIMIT,CARTA_IMAGE_MAX_BYTES,CARTA_IMAGE_T
 import {uploadMenuPhoto} from '../lib/menu-items.js';
 
 export function CartaImageGallery({images}) {
+  const [selection,setSelection] = useState({id:null,direction:null});
+  const page = Math.max(0, images.findIndex(image => image.id === selection.id));
+  const image = images[page];
+  if (!image) return null;
+
+  function turn(offset) {
+    const next = images[page + offset];
+    if (next) setSelection({id:next.id,direction:offset > 0 ? 'forward' : 'backward'});
+  }
+
   return <div className="carta-image-gallery">
-    {images.map(image => <section className="carta-image-sheet" key={image.id}>
+    <div className="carta-pagination" role="group" aria-label="Páginas de la carta">
+      {images.length > 1 && <button type="button" aria-disabled={page === 0} onClick={() => turn(-1)}>
+        <span aria-hidden="true">←</span> Anterior
+      </button>}
+      <span className="carta-page-number" role="status">Página {page+1} de {images.length}</span>
+      {images.length > 1 && <button type="button" aria-disabled={page === images.length-1} onClick={() => turn(1)}>
+        Siguiente <span aria-hidden="true">→</span>
+      </button>}
+    </div>
+    <section className="carta-image-sheet" key={image.id} data-turn={selection.id === image.id ? selection.direction : undefined}>
       <h2>{image.title}</h2>
-      <a href={image.url} target="_blank" rel="noopener noreferrer" aria-label={`Ampliar ${image.title} en una pestaña nueva`}>
-        <img src={image.url} alt={image.alt} loading="lazy" decoding="async"/>
+      <a className="carta-image-page" href={image.url} target="_blank" rel="noopener noreferrer" aria-label={`Ampliar ${image.title} en una pestaña nueva`}>
+        <img src={image.url} alt={image.alt} decoding="async"/>
       </a>
       <a className="carta-image-zoom" href={image.url} target="_blank" rel="noopener noreferrer">Ampliar imagen ↗</a>
       {image.transcript && <details className="carta-image-transcription">
         <summary>Ver {image.title} en texto</summary>
         {image.transcript.split(/\r?\n/).filter(Boolean).map((line,index) => <p key={index}>{line}</p>)}
       </details>}
-    </section>)}
+    </section>
   </div>;
 }
 

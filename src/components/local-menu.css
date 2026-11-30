@@ -41,7 +41,52 @@
   min-width: 0;
   margin: clamp(1.5rem, 4vw, 3rem) auto;
   display: grid;
-  gap: clamp(1.5rem, 4vw, 3rem);
+  gap: 1rem;
+}
+.carta-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem clamp(.35rem, 2vw, 1.25rem);
+  color: var(--paper);
+  background: var(--beet-shadow);
+  padding: .5rem;
+  text-align: center;
+}
+.carta-pagination button {
+  min-height: 44px;
+  padding: .45rem clamp(.35rem, 2vw, 1rem);
+  border: 1px solid var(--copper);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: .875rem;
+  cursor: pointer;
+}
+.carta-pagination button[aria-disabled="true"] {
+  background: transparent;
+  color: var(--stone);
+  cursor: default;
+}
+.carta-pagination button:not([aria-disabled="true"]):hover { background: var(--sage); }
+.carta-pagination button:focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
+.carta-page-number { font-size: .875rem; font-variant-numeric: tabular-nums; }
+.carta-image-page { display: block; min-width: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .carta-image-sheet[data-turn] .carta-image-page {
+    --carta-turn-angle: -19deg;
+    transform-origin: left center;
+    animation: carta-turn-in 260ms ease-out both;
+  }
+  .carta-image-sheet[data-turn="backward"] .carta-image-page {
+    --carta-turn-angle: 19deg;
+    transform-origin: right center;
+  }
+  @keyframes carta-turn-in {
+    from { transform: perspective(900px) rotateY(var(--carta-turn-angle)); opacity: .72; }
+    to { transform: none; opacity: 1; }
+  }
 }
 .carta-image-sheet { min-width: 0; }
 .carta-image-sheet h2 {
