@@ -2122,6 +2122,23 @@
   min-width: 0;
 }
 
+.backoffice-legacy-modules {
+  min-width: 0;
+  border-top: 1px solid color-mix(in srgb, var(--beet) 18%, transparent);
+}
+
+.backoffice-legacy-modules > summary {
+  padding: 12px 4px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  cursor: pointer;
+}
+
+.backoffice-legacy-modules > summary:focus-visible {
+  outline: 2px solid var(--beet);
+  outline-offset: 2px;
+}
+
 .backoffice-mealprep-layout {
   grid-template-columns: minmax(250px, 330px) minmax(0, 1fr);
   padding: 0;

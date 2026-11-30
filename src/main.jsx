@@ -943,6 +943,7 @@ const adminPersonaEmail = "carlos@prof3sional.com";
 const checkoutCartStorageKey = "fullness_checkout_cart";
 const viewportModeStorageKey = "fullness_viewport_mode";
 const preserveIntroConsumedStorageKey = "fullness_preserve_intro_consumed";
+const legacyBackofficeModuleIds = new Set(["meal-preps", "dispatch-calendar"]);
 function createDefaultSubscriptionPopupSettings() {
   return {
     enabled: true,
@@ -7558,6 +7559,7 @@ function App() {
     setFamilyProductEditorOpen(false);
     setMealLibraryEditorOpen(false);
     setAdminOpen(false);
+    if (legacyBackofficeModuleIds.has(activeBackofficeModule)) setActiveBackofficeModule("meal-library-recipes");
     if (window.location.hash === "#backoffice") {
       window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
     }
@@ -9801,20 +9803,13 @@ function App() {
   const adminModuleItems = [
     ...(activeIsAdmin
       ? [
+          {id:"meal-library-recipes",label:"Biblioteca de mealpreps",description:"Disponibilidad, precios y fichas de Arma tu Mix",Icon:Utensils},
           {
             id: "family-products",
             label: "Mealpreps familiares",
             description: `${familyProductItems.length} configurados · ${activeFamilyProductCount} activos`,
             Icon: CookingPot
           },
-          {
-            id: "meal-preps",
-            label: "Planes",
-            description: `${mealPrepItems.length} configurados · ${activeMealPrepCount} activos`,
-            Icon: Utensils
-          },
-          {id:"meal-library-recipes",label:"Biblioteca de mealpreps",description:"Disponibilidad, precios y fichas de Arma tu plan",Icon:Utensils},
-          {id:"dispatch-calendar",label:"Calendario de menús",description:"Menú único por fecha y entregas mensuales",Icon:CalendarDays},
           {id:"local-menu",label:"Carta del local",description:"Productos, precios y cinco opciones Lunch · /carta",Icon:Utensils},
           {
             id: "parameters",
@@ -9849,8 +9844,26 @@ function App() {
       Icon: FileDown
     }
   ];
+  const legacyAdminModuleItems = activeIsAdmin ? [
+    {id:"meal-preps",label:"Planes",description:`${mealPrepItems.length} configurados · ${activeMealPrepCount} activos`,Icon:Utensils},
+    {id:"dispatch-calendar",label:"Calendario de menús",description:"Menú único por fecha y entregas mensuales",Icon:CalendarDays}
+  ] : [];
   const currentAdminModule =
-    adminModuleItems.find((item) => item.id === activeBackofficeModule) || adminModuleItems[0];
+    adminModuleItems.find((item) => item.id === activeBackofficeModule) ||
+    legacyAdminModuleItems.find((item) => item.id === activeBackofficeModule) || adminModuleItems[0];
+  const renderBackofficeModuleButton = ({id, label, description, Icon}) => (
+    <button
+      className={`backoffice-module-button ${activeBackofficeModule === id ? "is-active" : ""}`}
+      key={id}
+      type="button"
+      role="tab"
+      aria-selected={activeBackofficeModule === id}
+      onClick={() => openBackofficeModule(id)}
+    >
+      <Icon size={18} />
+      <span><strong>{label}</strong><small>{description}</small></span>
+    </button>
+  );
   const floatingActionsHidden =
     cartOpen ||
     accountOpen ||
@@ -10424,7 +10437,7 @@ function App() {
               <div className="backoffice-state">
                 <ShieldCheck size={34} />
                 <h3>Acceso administrador</h3>
-                <p>Inicia sesión con una cuenta autorizada para gestionar mealpreps, planes y contenido.</p>
+                <p>Inicia sesión con una cuenta autorizada para gestionar mealpreps, pedidos y contenido.</p>
                 <button className="primary-button" type="button" onClick={() => {
                   setAdminOpen(false);
                   setAccountOpen(true);
@@ -10448,23 +10461,16 @@ function App() {
                       <strong>{currentAdminModule.description}</strong>
                     </div>
                     <div className="backoffice-module-buttons" role="tablist" aria-label="Secciones del backoffice">
-                      {adminModuleItems.map(({ id, label, description, Icon }) => (
-                        <button
-                          className={`backoffice-module-button ${activeBackofficeModule === id ? "is-active" : ""}`}
-                          key={id}
-                          type="button"
-                          role="tab"
-                          aria-selected={activeBackofficeModule === id}
-                          onClick={() => openBackofficeModule(id)}
-                        >
-                          <Icon size={18} />
-                          <span>
-                            <strong>{label}</strong>
-                            <small>{description}</small>
-                          </span>
-                        </button>
-                      ))}
+                      {adminModuleItems.map(renderBackofficeModuleButton)}
                     </div>
+                    {legacyAdminModuleItems.length > 0 && (
+                      <details className="backoffice-legacy-modules" open={legacyBackofficeModuleIds.has(activeBackofficeModule)}>
+                        <summary>Paneles anteriores</summary>
+                        <div className="backoffice-module-buttons" role="tablist" aria-label="Paneles anteriores">
+                          {legacyAdminModuleItems.map(renderBackofficeModuleButton)}
+                        </div>
+                      </details>
+                    )}
                   </aside>
 
                   <div className="backoffice-module-content">
