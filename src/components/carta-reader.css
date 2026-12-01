@@ -1,0 +1,102 @@
+.carta-carousel-stage {
+  min-height: 0;
+  touch-action: pan-y pinch-zoom;
+  background: var(--beet-night);
+  overflow: clip;
+}
+.carta-image-sheet .carta-carousel-stage img {
+  height: 100%;
+  object-fit: contain;
+  border: 0;
+}
+html:has(.carta-fullscreen[open]) { overflow: hidden; }
+.carta-fullscreen {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  height: 100vh;
+  height: 100dvh;
+  width: 100vw;
+  max-height: none;
+  max-width: none;
+  border: 0;
+  padding: 0;
+  background: var(--beet-night);
+  color: var(--paper);
+}
+.carta-fullscreen::backdrop { background: var(--beet-night); }
+.carta-fullscreen-content {
+  display: grid;
+  grid-template-rows: minmax(0,1fr) auto;
+  height: 100%;
+  width: 100%;
+  background: var(--beet-night);
+}
+.carta-fullscreen-content .carta-carousel-stage { height: 100%; }
+/* The table QR opens a reader, not the shop shell. */
+html:has(.carta-reader) {
+  scrollbar-gutter:auto;
+  overflow-y:auto;
+  background:var(--fullness-dark);
+}
+.carta-reader {
+  --reader-ground:var(--fullness-dark);
+  --reader-ink:var(--fullness-cream);
+  --reader-muted:var(--fullness-muted);
+  --reader-accent:var(--fullness-eucalyptus);
+  --reader-tools-height:3rem;
+  --reader-safe-top:env(safe-area-inset-top,0px);
+  --reader-safe-bottom:env(safe-area-inset-bottom,0px);
+  display:grid;
+  align-content:center;
+  min-height:100vh;
+  min-height:100dvh;
+  margin:0;
+  padding:var(--reader-safe-top) env(safe-area-inset-right,0px) var(--reader-safe-bottom) env(safe-area-inset-left,0px);
+  box-sizing:border-box;
+  color-scheme:dark;
+  background:var(--reader-ground);
+  color:var(--reader-ink);
+  font-family:var(--font-body);
+}
+.carta-reader .carta-image-gallery--large { width:100%; margin:0; gap:0; }
+.carta-reader .carta-carousel-stage { background:var(--reader-ground); }
+.carta-reader .carta-image-sheet .carta-carousel-stage img {
+  display:block; width:100%; height:auto;
+  max-height:calc(100vh - var(--reader-tools-height) - var(--reader-safe-top) - var(--reader-safe-bottom));
+  max-height:calc(100dvh - var(--reader-tools-height) - var(--reader-safe-top) - var(--reader-safe-bottom));
+  object-fit:contain; border:0;
+}
+.carta-reader-tools {
+  display:flex; justify-content:center; align-items:center; gap:clamp(0px,1vw,10px);
+  min-height:var(--reader-tools-height); background:var(--reader-ground);
+  color:var(--reader-muted); font-variant-numeric:tabular-nums;
+}
+.carta-reader-tools :is(button,a),.carta-reader-text button {
+  display:inline-grid; place-items:center; min-width:44px; min-height:44px;
+  padding:0; color:var(--reader-ink); background:transparent; border:0; cursor:pointer;
+}
+.carta-reader-tools svg,.carta-reader-text button svg { width:18px; height:18px; stroke-width:1.6; }
+.carta-reader-tools [aria-disabled="true"] { opacity:.3; cursor:default; }
+.carta-reader-tools :is(button,a):not([aria-disabled="true"]):hover,.carta-reader-text button:hover { color:var(--reader-accent); }
+.carta-reader :is(a,button):focus-visible { outline:2px solid var(--reader-accent); outline-offset:-3px; }
+.carta-reader-count { font-size:.82rem; letter-spacing:.08em; }
+.carta-reader .carta-fullscreen,.carta-reader .carta-fullscreen-content { background:var(--reader-ground); color:var(--reader-ink); }
+.carta-reader .carta-fullscreen-content { align-content:center; grid-template-rows:auto auto; }
+.carta-reader .carta-fullscreen-content .carta-carousel-stage { height:auto; }
+.carta-reader .carta-fullscreen-content .carta-reader-tools { padding-bottom:var(--reader-safe-bottom); }
+.carta-reader-text {
+  box-sizing:border-box; width:min(36rem,calc(100% - 2rem)); max-height:80dvh;
+  overflow:auto; overscroll-behavior:contain; background:var(--reader-ground);
+  color:var(--reader-ink); padding:clamp(1rem,4vw,2rem); border:1px solid var(--copper); margin:auto;
+}
+.carta-reader-text::backdrop { background:var(--reader-ground); opacity:.9; }
+.carta-reader-text header { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; }
+.carta-reader-text h2,.carta-type-menu h2 { font-family:var(--font-display); margin:.25rem 0; color:var(--reader-accent); font-size:clamp(1.4rem,4vw,2rem); }
+.carta-reader-text p,.carta-type-menu p { line-height:1.6; margin:.85rem 0; overflow-wrap:anywhere; }
+.carta-reader-state,.carta-type-menu { width:min(42rem,calc(100% - 2rem)); margin:2rem auto; }
+.carta-reader-state { text-align:center; }
+.carta-reader-state button { min-height:44px; padding:.4rem 1rem; background:transparent; color:inherit; border:1px solid var(--copper); }
+.carta-type-menu section + section { margin-top:2.5rem; }
+.carta-type-menu article { padding:.9rem 0; border-top:1px solid var(--editorial-line); }
+.carta-type-menu article h3 { margin:0; font-size:1.1rem; }

@@ -8568,7 +8568,6 @@ function App() {
   const isShopPage = currentPath === shopPath && !currentProductSlug;
   const isFaqPage = currentPath === faqPath && !currentProductSlug;
   const isAboutPage = currentPath === aboutPath && !currentProductSlug;
-  const isLocalMenuPage = currentPath.replace(/\/$/, '') === '/carta' && !currentProductSlug;
   const isProductPage = Boolean(currentProductSlug);
   useEffect(()=>{
     if(stockLetter.loading||stockLetter.error)return;
@@ -10078,8 +10077,6 @@ function App() {
           />
           {renderSiteFooter()}
         </>
-      ) : isLocalMenuPage ? (
-        <><LocalMenuPage />{renderSiteFooter()}</>
       ) : isFaqPage ? (
         <>
           <FaqPage onNavigateToShop={openShopPage} customPlansEnabled={stockLetter?.enabled===true} />
@@ -12733,4 +12730,10 @@ function App() {
 const rootElement = document.getElementById("root");
 const root = window.fullnessRoot || createRoot(rootElement);
 window.fullnessRoot = root;
-root.render(<App />);
+if (/^\/carta\/?$/.test(window.location.pathname)) {
+  updateSeoHead({pathname:'/carta'});
+  trackPageView('/carta');
+  root.render(<LocalMenuPage />);
+} else {
+  root.render(<App />);
+}

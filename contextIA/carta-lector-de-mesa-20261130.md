@@ -1,0 +1,9 @@
+# Carta pública: lector de mesa
+
+Cambio local de Fullness sobre el checkout de main, sin rama nueva. Carlos pidió fondo oscuro y sólo la carta. La ruta permanente `/carta` (también con barra final) abre un lector independiente de la tienda, desde la carga hasta la respuesta. No monta cabecera, pie, avisos, carrito ni WhatsApp. Se conservan la medición de visita y los metadatos de la ruta, las imágenes publicadas y el QR.
+
+- Fondo tinta de la paleta, lámina original completa sin recorte, avance por teclado o deslizamiento, lectura del texto cuando existe, ampliación y pantalla completa. La preferencia de ver la tienda como escritorio no fuerza ese ancho en el lector del QR.
+- Los documentos históricos en formato estructurado conservan su contenido publicado sin enlaces de compra. No se sustituyen las fotos ni se escriben filas reales. Carga, error con reintento y ausencia de una carta tienen estado propio.
+- Referencia: [Stitch Fullness Lab](https://stitch.withgoogle.com/projects/14591150104259298217), lector `884405f2b9914d1fafae1d789a7e4ba0`; sólo se tomó el tratamiento visual del lector, no textos generados.
+- Pruebas locales: build Vite, test de imágenes originales y validación SEO. Playwright con la ruta real, respuesta de carta simulada y JPG originales: 320×640, 390×844, 844×390 y 1366×768, sin recorte ni desborde, teclado, gesto, texto, pantalla completa, reintento y estado vacío. Test repetible en `scripts/qa-carta-reader.playwright.js`: abrir el servidor local 127.0.0.1 en Playwright CLI y ejecutar con `run-code --filename`. Capturas en R:/Entregables-Codex/Fullness-Carta-Lector-20261130.
+- Publicación solicitada el 1 de diciembre. Lote aislado sobre `main` productivo: sólo lector público, sin cambios de backoffice, SQL remoto ni pedidos. Build, SEO, comprobación de originales y prueba focal de navegador repetidos en el lote aislado. Recibos y archivos temporales ajenos excluidos.

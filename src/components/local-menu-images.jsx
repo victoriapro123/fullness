@@ -1,11 +1,21 @@
-import {useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
+import {BookOpenText,ChevronLeft,ChevronRight,Maximize2,X,ZoomIn} from 'lucide-react';
 import {CARTA_IMAGE_FOLDER,CARTA_IMAGE_LIMIT,CARTA_IMAGE_MAX_BYTES,CARTA_IMAGE_TYPES,moveCartaImage} from '../lib/local-menu-images.js';
 import {uploadMenuPhoto} from '../lib/menu-items.js';
 
-export function CartaImageGallery({images}) {
+export function CartaImageGallery({images,large=false}) {
   const [selection,setSelection] = useState({id:null,direction:null});
+  const [expanded,setExpanded] = useState(false);
+  const dialog=useRef(null), fullscreen=useRef(null), startTouch=useRef(null);
+  const openButton=useRef(null), transcript=useRef(null);
   const page = Math.max(0, images.findIndex(image => image.id === selection.id));
   const image = images[page];
+  useEffect(()=>{
+    if(!large||!image)return;
+    const key=e=>{if(e.target===document.body||e.target===document.documentElement)arrows(e);};
+    window.addEventListener('keydown',key);
+    return ()=>window.removeEventListener('keydown',key);
+  },[large,images,page]);
   if (!image) return null;
 
   function turn(offset) {
@@ -13,8 +23,52 @@ export function CartaImageGallery({images}) {
     if (next) setSelection({id:next.id,direction:offset > 0 ? 'forward' : 'backward'});
   }
 
-  return <div className="carta-image-gallery">
-    <div className="carta-pagination" role="group" aria-label="Páginas de la carta">
+  function openGallery() {
+    const element=dialog.current;
+    if (!element || element.open) return;
+    element.showModal();
+    setExpanded(true);
+    try { fullscreen.current?.requestFullscreen?.()?.catch(()=>{}); } catch { /* Full viewport dialog is the fallback. */ }
+  }
+  function closeGallery() {
+    if(document.fullscreenElement===fullscreen.current)void document.exitFullscreen().catch(()=>{});
+    dialog.current?.close();
+  }
+  function arrows(event) {
+    if (transcript.current?.open||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey) return;
+    if (event.key==='ArrowLeft'||event.key==='ArrowRight') {
+      event.preventDefault();
+      turn(event.key==='ArrowLeft'?-1:1);
+    }
+  }
+  const touch = {
+    onTouchStart:event=>{
+      const t=event.touches[0];
+      startTouch.current=event.touches.length===1&&(window.visualViewport?.scale??1)<=1?{x:t.clientX,y:t.clientY}:null;
+    },
+    onTouchMove:event=>{if(event.touches.length>1)startTouch.current=null;},
+    onTouchCancel:()=>{startTouch.current=null;},
+    onTouchEnd:event=>{
+      const start=startTouch.current;
+      startTouch.current=null;
+      if(!start||event.touches.length||event.changedTouches.length!==1)return;
+      const t=event.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;
+      if(Math.abs(dx)>=50&&Math.abs(dx)>Math.abs(dy)*1.4)turn(dx<0?1:-1);
+    }
+  };
+  const direction=selection.id===image.id ? selection.direction : undefined;
+  const controls=(inDialog=false)=>large ? <div className="carta-reader-tools" role="group" aria-label="Lectura de la carta">
+    {images.length>1&&<>
+      <button type="button" aria-label="Página anterior" aria-disabled={page===0} onClick={()=>turn(-1)}><ChevronLeft aria-hidden="true"/></button>
+      <span className="carta-reader-count" role="status" aria-atomic="true"><span aria-hidden="true">{page+1} / {images.length}</span><span className="visually-hidden">Página {page+1} de {images.length}</span></span>
+      <button type="button" aria-label="Página siguiente" aria-disabled={page===images.length-1} onClick={()=>turn(1)}><ChevronRight aria-hidden="true"/></button>
+    </>}
+    {inDialog?<button type="button" aria-label="Cerrar pantalla completa" autoFocus onClick={closeGallery}><X aria-hidden="true"/></button>:<>
+      {image.transcript&&<button type="button" title="Leer como texto" aria-label="Leer como texto" onClick={()=>transcript.current?.showModal()}><BookOpenText aria-hidden="true"/></button>}
+      <a href={image.url} target="_blank" rel="noopener noreferrer" title="Ampliar imagen" aria-label="Ampliar imagen en una pestaña nueva"><ZoomIn aria-hidden="true"/></a>
+      <button ref={openButton} type="button" title="Pantalla completa" aria-label="Pantalla completa" onClick={openGallery}><Maximize2 aria-hidden="true"/></button>
+    </>}
+  </div> : <div className="carta-pagination" role="group" aria-label="Páginas de la carta">
       {images.length > 1 && <button type="button" aria-disabled={page === 0} onClick={() => turn(-1)}>
         <span aria-hidden="true">←</span> Anterior
       </button>}
@@ -22,18 +76,40 @@ export function CartaImageGallery({images}) {
       {images.length > 1 && <button type="button" aria-disabled={page === images.length-1} onClick={() => turn(1)}>
         Siguiente <span aria-hidden="true">→</span>
       </button>}
-    </div>
-    <section className="carta-image-sheet" key={image.id} data-turn={selection.id === image.id ? selection.direction : undefined}>
-      <h2>{image.title}</h2>
-      <a className="carta-image-page" href={image.url} target="_blank" rel="noopener noreferrer" aria-label={`Ampliar ${image.title} en una pestaña nueva`}>
+    </div>;
+  return <div className={`carta-image-gallery${large?' carta-image-gallery--large':''}`} onKeyDown={expanded?undefined:arrows}>
+    {!large&&controls()}
+    <section className="carta-image-sheet" key={image.id} data-turn={direction}>
+      <h2 className={large?'visually-hidden':undefined}>{image.title}</h2>
+      {large ? <div className="carta-image-page carta-carousel-stage" {...touch}>
+        <img src={image.url} alt={image.alt} decoding="async" draggable="false"/>
+      </div> : <a className="carta-image-page" href={image.url} target="_blank" rel="noopener noreferrer" aria-label={`Ampliar ${image.title} en una pestaña nueva`}>
         <img src={image.url} alt={image.alt} decoding="async"/>
-      </a>
-      <a className="carta-image-zoom" href={image.url} target="_blank" rel="noopener noreferrer">Ampliar imagen ↗</a>
-      {image.transcript && <details className="carta-image-transcription">
+      </a>}
+      {!large&&<a className="carta-image-zoom" href={image.url} target="_blank" rel="noopener noreferrer">Ampliar imagen ↗</a>}
+      {!large && image.transcript && <details className="carta-image-transcription">
         <summary>Ver {image.title} en texto</summary>
         {image.transcript.split(/\r?\n/).filter(Boolean).map((line,index) => <p key={index}>{line}</p>)}
       </details>}
     </section>
+    {large&&controls()}
+    {large&&image.transcript&&<dialog className="carta-reader-text" ref={transcript} aria-labelledby="carta-text-heading">
+      <header><h2 id="carta-text-heading">{image.title}</h2><button type="button" autoFocus onClick={()=>transcript.current?.close()} aria-label="Cerrar lectura"><X aria-hidden="true"/></button></header>
+      {image.transcript.split(/\r?\n/).filter(Boolean).map((line,i)=><p key={i}>{line}</p>)}
+    </dialog>}
+    {large && <dialog className="carta-fullscreen" ref={dialog} aria-label="Carta del local a pantalla completa" onKeyDown={arrows}
+      onClose={()=>{if(document.fullscreenElement===fullscreen.current)void document.exitFullscreen().catch(()=>{});setExpanded(false);openButton.current?.focus();}}>
+      <div className="carta-fullscreen-content" ref={fullscreen}>
+        {expanded&&<>
+          <div className="carta-image-sheet carta-fullscreen-sheet" key={image.id} data-turn={direction}>
+            <div className="carta-image-page carta-carousel-stage" {...touch}>
+              <img src={image.url} alt={image.alt} decoding="async" draggable="false"/>
+            </div>
+          </div>
+          {controls(true)}
+        </>}
+      </div>
+    </dialog>}
   </div>;
 }
 

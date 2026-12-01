@@ -1,7 +1,8 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useState} from 'react';
 import {MENU_SECTIONS,moneyClp} from '../lib/local-menu.js';
 import {CartaImageGallery} from './local-menu-images.jsx';
 import './local-menu.css';
+import './carta-reader.css';
 
 export function LocalMenuContent({data}) {
   if (data?.format === 'images') return <div id="carta-contenido"><CartaImageGallery images={data.images}/></div>;
@@ -26,24 +27,39 @@ export function LocalMenuContent({data}) {
     </div>
   </>;
 }
+
+function CartaSections({data}) {
+  const {items=[],mealpreps=[]}=data;
+  return <div className="carta-type-menu">{MENU_SECTIONS.map(([id,title])=>{
+    const rows=id==='lunch'?items.filter(r=>r.lunchSlot).sort((a,b)=>a.lunchSlot-b.lunchSlot):id==='mealpreps'?mealpreps:items.filter(r=>r.section===id);
+    if(!rows.length)return null;
+    return <section key={id}><h2>{title}</h2>
+      {id==='lunch'&&<p><strong>{moneyClp(data.lunchPrice)}</strong> · {data.lunchDescription}</p>}
+      {rows.map(row=><article key={row.id}>
+        <h3>{row.name}</h3>{id!=='lunch'&&id!=='mealpreps'&&row.price>0&&<strong>{moneyClp(row.price)}</strong>}
+        {row.description&&<p>{row.description}</p>}
+      </article>)}
+    </section>;
+  })}</div>;
+}
+
 export function LocalMenuPage({loadMenu=fetchLocalMenu}) {
-  const pageRef=useRef(null);
   const [data,setData]=useState(null),[error,setError]=useState(''),[retry,setRetry]=useState(0);
   useEffect(()=>{
-    const header=document.querySelector('.site-header'),page=pageRef.current;
-    if(!header||!page)return;
-    const measure=()=>page.style.setProperty('--carta-header-height',`${Math.ceil(header.getBoundingClientRect().height)}px`);
-    measure();const observer=new ResizeObserver(measure);observer.observe(header);return()=>observer.disconnect();
+    const theme=document.querySelector('meta[name="theme-color"]'),before=theme?.content;
+    if(theme)theme.content=getComputedStyle(document.documentElement).getPropertyValue('--fullness-dark').trim();
+    return ()=>{if(theme)theme.content=before;};
   },[]);
   useEffect(()=>{const controller=new AbortController();let alive=true,sequence=0;const refresh=()=>{const current=++sequence;loadMenu(controller.signal).then(d=>{if(alive&&current===sequence){setData(d);setError('');}}).catch(e=>{if(alive&&current===sequence&&e.name!=='AbortError')setError(e.message);});};const visible=()=>{if(document.visibilityState==='visible')refresh();};setError('');refresh();const timer=window.setInterval(visible,45000);document.addEventListener('visibilitychange',visible);return()=>{alive=false;controller.abort();window.clearInterval(timer);document.removeEventListener('visibilitychange',visible);};},[loadMenu,retry]);
-  return <article className="local-menu-page" ref={pageRef}>
-    <a className="local-menu-skip" href="#carta-contenido">Saltar a la carta</a>
-    <header className="local-menu-hero"><p className="eyebrow">FULLNESS LAB · LA DEHESA</p><h1>NUESTRA <span>CARTA.</span></h1><p>Comida real. Ingredientes honestos. Cocina consciente.</p><div className="local-menu-hero-meta"><span>Av. La Dehesa 1844, local 204</span><span>Precios en pesos chilenos, IVA incluido</span></div></header>
-    {error?<div className="local-menu-feedback" role="alert"><p>{error}</p><button type="button" className="local-menu-button" onClick={()=>setRetry(n=>n+1)}>VOLVER A INTENTAR</button></div>:!data?<p className="local-menu-feedback" role="status">Cargando la carta…</p>:<>
-      {!data.published&&<p className="local-menu-feedback">Estamos actualizando la carta. Consulta al equipo del local por los productos disponibles hoy.</p>}
-      <LocalMenuContent data={data}/>
-    </>}
-    <aside className="local-menu-help"><h2>¿TIENES ALGUNA DUDA?</h2><p>Antes de pedir, consulta al equipo por ingredientes, alérgenos y disponibilidad. Las preparaciones están sujetas a disponibilidad.</p><a href="/preguntas-frecuentes">Cómo funciona Fullness Lab</a></aside>
-  </article>;
+  const hasImages=data?.format==='images';
+  const available=data?.published && (hasImages?data.images?.length:(data.items?.length||data.mealpreps?.length));
+  return <main className="carta-reader" aria-labelledby="carta-title">
+    <h1 id="carta-title" className="visually-hidden">Carta del local · Fullness Lab</h1>
+    {error&&!data?<div className="carta-reader-state" role="alert"><p>No pudimos abrir la carta.</p><button type="button" onClick={()=>setRetry(n=>n+1)}>Volver a intentar</button></div>
+      :!data?<p className="carta-reader-state" role="status">Cargando la carta…</p>
+      :!available?<p className="carta-reader-state">Por ahora no hay una carta publicada.</p>
+      :hasImages?<CartaImageGallery images={data.images} large/>
+      :<CartaSections data={data}/>}
+  </main>;
 }
 async function fetchLocalMenu(signal) {const response=await fetch('/api/commerce/local-menu',{cache:'no-store',signal});const payload=await response.json();if(!response.ok)throw Error(payload.error||'No pudimos cargar la carta.');return payload.data;}

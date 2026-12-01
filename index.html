@@ -6,7 +6,7 @@
     <script>
       (() => {
         try {
-          const forcedDesktop = window.localStorage.getItem("fullness_viewport_mode") === "desktop";
+          const forcedDesktop = !/^\/carta\/?$/.test(location.pathname) && window.localStorage.getItem("fullness_viewport_mode") === "desktop";
           document.documentElement.dataset.viewportMode = forcedDesktop ? "desktop" : "responsive";
 
           if (forcedDesktop) {
