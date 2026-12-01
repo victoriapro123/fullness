@@ -7,6 +7,7 @@ import {
   putR2Object
 } from "../server/r2-media.mjs";
 import {CARTA_IMAGE_FOLDER,CARTA_IMAGE_MAX_BYTES,CARTA_IMAGE_TYPES} from "../src/lib/local-menu-images.js";
+import {RESTAURANT_MENU_FOLDER} from "../src/lib/restaurant-menus.js";
 
 const localEnvReady = loadEnvFile(new URL("../.env.local", import.meta.url));
 const DEFAULT_MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
@@ -49,7 +50,7 @@ export default async function handler(req, res) {
 
     const folder = sanitizeFolder(body.folder || process.env.MULTIMEDIA_UPLOAD_PREFIX || "images/meal-preps");
     const buffer = Buffer.from(String(body.dataBase64 || ""), "base64");
-    if (folder === CARTA_IMAGE_FOLDER) {
+    if ([CARTA_IMAGE_FOLDER,RESTAURANT_MENU_FOLDER].includes(folder)) {
       if (!CARTA_IMAGE_TYPES.includes(contentType) || !matchesCartaImage(buffer,contentType)) {
         throw statusError(415, "El archivo de la carta debe ser una imagen JPG, PNG, WebP o AVIF válida.");
       }

@@ -1,0 +1,24 @@
+.restaurant-menu-section { margin-block: clamp(2rem, 5vw, 4rem); }
+.restaurant-menu-back { display: inline-flex; align-items: center; min-height: 44px; color: var(--beet); margin-block-end: 1rem; }
+.restaurant-menu-section h2, .restaurant-menu-card h3 { font-family: var(--font-display); overflow-wrap: anywhere; }
+.restaurant-menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1.25rem; }
+.restaurant-menu-card { width: 100%; max-width: 36rem; min-width: 0; color: var(--ink); background: var(--paper); border: 1px solid var(--editorial-line); }
+.restaurant-menu-art { display: grid; aspect-ratio: 4 / 3; background: var(--cacao); }
+.restaurant-menu-art img { display: block; grid-area: 1 / 1; width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.restaurant-menu-art .restaurant-menu-hover { opacity: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .restaurant-menu-card:hover .restaurant-menu-hover { opacity: 1; }
+}
+.restaurant-menu-card-copy { display: grid; gap: .75rem; padding: clamp(.85rem, 3vw, 1.5rem); }
+.restaurant-menu-card-copy h3, .restaurant-menu-card-copy p { margin: 0; }
+.restaurant-menu-card-copy p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.restaurant-menu-card-copy .local-menu-button { justify-self: start; }
+.restaurant-menu-admin fieldset { display: grid; gap: .85rem; }
+.restaurant-menu-admin .restaurant-menu-photos > div { display: grid; gap: .5rem; min-width: 0; }
+.restaurant-menu-admin .restaurant-menu-switch { display: flex; align-items: center; gap: .65rem; }
+.restaurant-menu-admin .restaurant-menu-switch input { width: 1.2rem; min-height: 1.2rem; accent-color: var(--beet); }
+.restaurant-menu-records { list-style: none; padding: 0; }
+.restaurant-menu-records li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; align-items: center; padding: .85rem 0; border-block-end: 1px solid var(--editorial-line); }
+.restaurant-menu-records small { display: block; }
+.restaurant-menu-records strong { overflow-wrap: anywhere; }
+.restaurant-menu-records button { min-height: 44px; padding-inline: .85rem; background: var(--paper); color: var(--ink); border: 1px solid var(--copper); }

@@ -119,6 +119,7 @@ import {checkoutAttemptKey,forgetCheckoutAttemptKey} from './lib/checkout-attemp
 const MealprepStockProvider=({children})=>children;
 const MealprepStockStatus=()=>null;
 import {LocalMenuPage} from "./components/local-menu-page.jsx";
+import {RestaurantMenuAdmin} from "./components/restaurant-menus.jsx";
 import {LocalMenuAdmin,MealprepAvailabilityAdmin} from "./components/local-menu-admin.jsx";
 import {PLAN_CONDITIONS} from "./lib/local-menu.js";
 import {customPlanRequest} from "./lib/custom-plans.js";
@@ -158,6 +159,8 @@ import "./overlays.css";
 import "./about-nosotros.css";
 import "./faq.css";
 import "./palette.css";
+import {BackofficeAppearance,BackofficeNavigation} from "./components/backoffice-navigation.jsx";
+import "./components/backoffice-tasks.css";
 import "./landing-cecilia.css";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -5142,6 +5145,7 @@ function App() {
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [panelAppearance,setPanelAppearance]=useState({accent:"default",font:"default"});
   const [activeBackofficeModule, setActiveBackofficeModule] = useState("meal-library-recipes");
   const [webContentTab, setWebContentTab] = useState("shop");
   const [member, setMember] = useState(null);
@@ -9809,7 +9813,8 @@ function App() {
             description: `${familyProductItems.length} configurados · ${activeFamilyProductCount} activos`,
             Icon: CookingPot
           },
-          {id:"local-menu",label:"Carta del local",description:"Productos, precios y cinco opciones Lunch · /carta",Icon:Utensils},
+          {id:"local-menu",label:"Carta del local",Icon:FileText},
+          {id:"restaurant-menus",label:"Menús especiales",Icon:CookingPot},
           {
             id: "parameters",
             label: "Parámetros",
@@ -9847,22 +9852,6 @@ function App() {
     {id:"meal-preps",label:"Planes",description:`${mealPrepItems.length} configurados · ${activeMealPrepCount} activos`,Icon:Utensils},
     {id:"dispatch-calendar",label:"Calendario de menús",description:"Menú único por fecha y entregas mensuales",Icon:CalendarDays}
   ] : [];
-  const currentAdminModule =
-    adminModuleItems.find((item) => item.id === activeBackofficeModule) ||
-    legacyAdminModuleItems.find((item) => item.id === activeBackofficeModule) || adminModuleItems[0];
-  const renderBackofficeModuleButton = ({id, label, description, Icon}) => (
-    <button
-      className={`backoffice-module-button ${activeBackofficeModule === id ? "is-active" : ""}`}
-      key={id}
-      type="button"
-      role="tab"
-      aria-selected={activeBackofficeModule === id}
-      onClick={() => openBackofficeModule(id)}
-    >
-      <Icon size={18} />
-      <span><strong>{label}</strong><small>{description}</small></span>
-    </button>
-  );
   const floatingActionsHidden =
     cartOpen ||
     accountOpen ||
@@ -10401,7 +10390,7 @@ function App() {
 
       {adminOpen && (
         <div className="backoffice-overlay" role="dialog" aria-modal="true" aria-labelledby="backoffice-title">
-          <section className="backoffice-panel">
+          <section className="backoffice-panel" data-accent={panelAppearance.accent} data-font={panelAppearance.font}>
             <header className="backoffice-header">
               <div>
                 <p className="eyebrow">Backoffice</p>
@@ -10452,27 +10441,12 @@ function App() {
                 )}
 
                 <div className="backoffice-dashboard">
-                  <aside className="backoffice-module-nav" aria-label="Módulos del backoffice">
-                    <div className="backoffice-module-summary">
-                      <span>{currentAdminModule.label}</span>
-                      <strong>{currentAdminModule.description}</strong>
-                    </div>
-                    <div className="backoffice-module-buttons" role="tablist" aria-label="Secciones del backoffice">
-                      {adminModuleItems.map(renderBackofficeModuleButton)}
-                    </div>
-                    {legacyAdminModuleItems.length > 0 && (
-                      <details className="backoffice-legacy-modules" open={legacyBackofficeModuleIds.has(activeBackofficeModule)}>
-                        <summary>Paneles anteriores</summary>
-                        <div className="backoffice-module-buttons" role="tablist" aria-label="Paneles anteriores">
-                          {legacyAdminModuleItems.map(renderBackofficeModuleButton)}
-                        </div>
-                      </details>
-                    )}
-                  </aside>
+                  <BackofficeNavigation items={adminModuleItems} legacy={legacyAdminModuleItems} current={activeBackofficeModule} onSelect={openBackofficeModule} />
 
                   <div className="backoffice-module-content">
                     {activeBackofficeModule === "dispatch-calendar" && <DispatchCalendarAdmin plans={adminItems} draftKey={`fullness_dispatch_calendar_${authUser?.id||""}`} onChanged={async()=>{await refreshAdminItems({silent:true});await refreshPublicProducts();}} />}
                     {activeBackofficeModule === "local-menu" && <LocalMenuAdmin draftKey={`fullness_local_menu_${authUser?.id||""}`} />}
+                    {activeIsAdmin && activeBackofficeModule === "restaurant-menus" && <RestaurantMenuAdmin draftKey={`fullness_restaurant_menu_${authUser?.id||""}`} />}
                     {activeBackofficeModule === "meal-preps" && (
                       <div className="backoffice-catalog-view">
                   <section className="backoffice-catalog-panel" aria-label="Planes configurados">
@@ -11865,6 +11839,7 @@ function App() {
                           onDeleteTag={removeTagDefinition}
                           onUploadBenefitIcon={uploadBenefitIcon}
                         />
+                        <BackofficeAppearance value={panelAppearance} onChange={setPanelAppearance} />
                       </BackofficeModuleErrorBoundary>
                     )}
 

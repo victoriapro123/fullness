@@ -117,6 +117,7 @@ export function CartaImageEditor({images, disabled, onChange, onUploading, uploa
   const [message,setMessage] = useState('');
   const [mobile,setMobile] = useState(false);
   const [preview,setPreview] = useState(false);
+  const [editing,setEditing] = useState(null), [removing,setRemoving] = useState(null);
   const uploading = useRef(false);
 
   async function choose(event, id) {
@@ -145,26 +146,34 @@ export function CartaImageEditor({images, disabled, onChange, onUploading, uploa
   }
 
   const update = (id,patch) => onChange(images.map(image => image.id === id ? {...image,...patch} : image));
-  return <section className="local-menu-edit-card carta-image-editor" aria-label="Láminas de la carta">
-    <h3>LÁMINAS DE LA CARTA</h3>
-    <p>Sube una imagen por sección. Guardar un borrador no cambia la carta pública ni el QR.</p>
-    <fieldset disabled={disabled}>
-      <legend>Imágenes de la carta</legend>
-      {images.map((image,index) => <details key={image.id} className="local-menu-edit-card">
-        <summary>{index+1}. {image.title || 'Lámina sin título'}</summary>
-        <img className="carta-image-thumbnail" src={image.url} alt={image.alt}/>
-        <label>Título de la sección<input maxLength={120} value={image.title} onChange={e=>update(image.id,{title:e.target.value})}/></label>
-        <label>Texto alternativo<input maxLength={240} value={image.alt} onChange={e=>update(image.id,{alt:e.target.value})}/></label>
-        <label>Carta en texto (opcional)<textarea rows={5} maxLength={2500} value={image.transcript} onChange={e=>update(image.id,{transcript:e.target.value})}/></label>
-        <label>Reemplazar imagen<input type="file" accept={CARTA_IMAGE_TYPES.join(',')} onChange={event=>choose(event,image.id)}/></label>
-        <div className="local-menu-actions">
-          <button type="button" disabled={index===0} onClick={()=>onChange(moveCartaImage(images,index,-1))}>Subir posición</button>
-          <button type="button" disabled={index===images.length-1} onClick={()=>onChange(moveCartaImage(images,index,1))}>Bajar posición</button>
-          <button type="button" onClick={()=>onChange(images.filter(other=>other.id!==image.id))}>Quitar del borrador</button>
+  return <section className="carta-image-editor" aria-labelledby="qr-pages-heading">
+    <div className="task-list-heading"><h3 id="qr-pages-heading">Páginas de la carta <small>({images.length})</small></h3>
+      <label className="task-upload">Añadir página<input type="file" disabled={disabled||images.length>=CARTA_IMAGE_LIMIT} accept={CARTA_IMAGE_TYPES.join(',')} onChange={event=>choose(event)}/></label>
+    </div>
+    {!images.length&&<p>Añade una imagen para crear la primera página.</p>}
+    <ol className="task-page-list">{images.map((image,index)=><li key={image.id}>
+      <div className="task-page-row">
+        <img src={image.url} width="80" height="54" alt="" decoding="async"/>
+        <div><small>Página {index+1}</small><strong>{image.title||'Sin título'}</strong></div>
+        <div className="task-row-actions">
+          <button type="button" aria-label={`Subir ${image.title}`} disabled={disabled||index===0} onClick={()=>onChange(moveCartaImage(images,index,-1))}>↑</button>
+          <button type="button" aria-label={`Bajar ${image.title}`} disabled={disabled||index===images.length-1} onClick={()=>onChange(moveCartaImage(images,index,1))}>↓</button>
+          <button type="button" aria-expanded={editing===image.id} aria-controls={`carta-edit-${image.id}`} onClick={()=>{setEditing(editing===image.id?null:image.id);setRemoving(null);}}>{editing===image.id?'Cerrar':'Editar'}<span className="visually-hidden"> {image.title}</span></button>
         </div>
-      </details>)}
-      {images.length < CARTA_IMAGE_LIMIT && <label>Añadir imagen (hasta 3 MB)<input type="file" accept={CARTA_IMAGE_TYPES.join(',')} onChange={event=>choose(event)}/></label>}
-    </fieldset>
+      </div>
+      {editing===image.id&&<fieldset id={`carta-edit-${image.id}`} disabled={disabled}>
+        <legend>Editar página {index+1}</legend>
+        <label>Nombre de la página<input maxLength={120} value={image.title} onChange={e=>update(image.id,{title:e.target.value})}/></label>
+        <label>Reemplazar imagen<input type="file" accept={CARTA_IMAGE_TYPES.join(',')} onChange={event=>choose(event,image.id)}/></label>
+        <label>Descripción de la imagen<input maxLength={240} value={image.alt} onChange={e=>update(image.id,{alt:e.target.value})}/></label>
+        <label>Carta en texto (opcional)<textarea rows={4} maxLength={2500} value={image.transcript} onChange={e=>update(image.id,{transcript:e.target.value})}/></label>
+        {removing===image.id?<div className="local-menu-confirm"><p>¿Quitar esta página del borrador?</p><div className="local-menu-actions">
+          <button type="button" onClick={()=>{onChange(images.filter(other=>other.id!==image.id));setEditing(null);setRemoving(null);setMessage('Página retirada del borrador.');}}>Sí, quitar</button>
+          <button type="button" onClick={()=>setRemoving(null)}>Conservar página</button></div></div>
+          :<button type="button" onClick={()=>setRemoving(image.id)}>Quitar página</button>}
+      </fieldset>}
+    </li>)}</ol>
+    <small>JPG, PNG, WebP o AVIF · Hasta 3 MB por página · Máximo {CARTA_IMAGE_LIMIT} páginas.</small>
     <p role="status">{message}</p>
     <div className="local-menu-actions">
       <button type="button" aria-expanded={preview} onClick={()=>setPreview(!preview)}>{preview?'Cerrar vista previa':'Vista previa de la carta'}</button>

@@ -1250,6 +1250,7 @@ export async function listAdminMenuItems() {
     supabase
       .from("menu_items")
       .select(MENU_ITEM_COLUMNS)
+      .neq("product_type", "menu")
       .order("display_order", { ascending: true })
       .order("name", { ascending: true }),
     fetchCatalogContext(supabase, { includeInactive: true }),
