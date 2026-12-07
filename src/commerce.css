@@ -777,6 +777,129 @@
   font-size: clamp(1.8rem, 3vw, 3.2rem);
 }
 
+.product-detail-dish {
+  background: var(--paper);
+}
+
+.product-detail-dish > :is(.product-detail-hero, .product-detail-content, .product-detail-purchase) {
+  max-width: 70rem;
+  margin-inline: auto;
+}
+
+.product-detail-dish .product-detail-hero {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(16px, 4vw, 46px);
+}
+
+.product-detail-dish .product-detail-media img {
+  display: block;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  filter: none;
+}
+
+.product-detail-dish .product-detail-copy,
+.product-detail-dish .product-detail-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.product-detail-dish .product-detail-copy h1 {
+  margin-bottom: 14px;
+  font-size: clamp(1.65rem, 4.4vw, 3.85rem);
+  line-height: 1.1;
+}
+
+.product-detail-dish .eyebrow {
+  margin-bottom: 10px;
+  color: var(--fullness-plum);
+}
+
+.product-detail-heating-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 8px 14px;
+  border: 1px solid currentColor;
+  color: var(--fullness-plum);
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+.product-detail-heating-link:hover {
+  background: var(--fullness-highlight-faint);
+}
+
+.product-detail-dish :is(a, button):focus-visible {
+  outline: 2px solid var(--fullness-plum);
+  outline-offset: 3px;
+}
+
+.product-detail-dish .product-detail-content {
+  margin-top: clamp(22px, 3vw, 40px);
+}
+
+.product-detail-dish .product-detail-panel h2 {
+  font-size: clamp(1.15rem, 2.1vw, 1.65rem);
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.product-detail-dish .product-detail-heating {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  background: var(--fullness-highlight-faint);
+  border-color: var(--fullness-eucalyptus-deep);
+  scroll-margin-top: calc(var(--site-header-height, 72px) + 14px);
+}
+
+.product-detail-heating h2::before {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.7em;
+  border: 1px solid currentColor;
+  transform: rotate(45deg) translateY(-0.14em);
+  content: "";
+}
+
+.product-detail-heating .product-detail-heating-text {
+  max-width: 65ch;
+  margin: 0;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.product-detail-purchase {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: clamp(24px, 4vw, 44px);
+  padding-top: 20px;
+  border-top: 1px solid var(--editorial-line);
+}
+
+.product-detail-purchase > strong {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+}
+
+.product-detail-dish :is(.product-detail-back, .product-detail-purchase .primary-button) {
+  min-height: 44px;
+}
+
+@media (max-width: 760px) {
+  .product-detail-dish .product-detail-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .product-detail-dish :is(.product-detail-heating-link, .product-detail-purchase .primary-button) {
+    width: 100%;
+  }
+}
+
 .recipe-step-list {
   display: grid;
   gap: 10px;

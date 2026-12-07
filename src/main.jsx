@@ -3456,10 +3456,15 @@ function ProductDetailPage({ product, image, loading, qrLink, onAdd, onBackToSho
   const benefits = getProductBenefits(product);
   const tags = getBenefitTags(product);
   const isFamilyDish = getProductType(product) === "family";
+  const isDish = isMixDish || isFamilyDish;
+  const heatingInstructions = typeof product.rethermalizationInstructions === "string"
+    ? product.rethermalizationInstructions.trim()
+    : "";
   const isMonthlyPlan = getProductType(product) === "plan" && product.planFrequency === "monthly";
 
   return (
-    <article className="product-detail-page">
+    <article className={`product-detail-page${isDish ? " product-detail-dish" : ""}`}>
+      {!isDish && (
       <nav className="product-breadcrumbs" aria-label="Migas de pan">
         <a href="/">Inicio</a>
         <span aria-hidden="true">/</span>
@@ -3475,9 +3480,10 @@ function ProductDetailPage({ product, image, loading, qrLink, onAdd, onBackToSho
         <span aria-hidden="true">/</span>
         <span aria-current="page">{product.name}</span>
       </nav>
+      )}
       <button className="product-detail-back" type="button" onClick={onBackToShop}>
-        <ArrowLeft size={18} />
-        Volver a tienda
+        <ArrowLeft size={18} aria-hidden="true" />
+        Volver a la tienda
       </button>
 
       <section className="product-detail-hero">
@@ -3485,33 +3491,43 @@ function ProductDetailPage({ product, image, loading, qrLink, onAdd, onBackToSho
           <img src={image} alt={product.name} />
         </div>
         <div className="product-detail-copy">
-          <p className="eyebrow">{formatDisplayEyebrow(product.tag || getProductTypeLabel(product))}</p>
+          <p className="eyebrow">{formatDisplayEyebrow((isDish ? getProductTypeLabel(product) : product.tag) || getProductTypeLabel(product))}</p>
           <h1>{formatDisplayTitle(product.name)}</h1>
           <p>{formatDisplayDescription(product.description)}</p>
-          {tags.length > 0 && (
+          {!isDish && tags.length > 0 && (
             <ul className="product-pill-list">
               {tags.map((tag) => <li key={tag}>{tag}</li>)}
             </ul>
           )}
-          <BenefitIconList
+          {!isDish && <BenefitIconList
             benefits={benefits}
             contextTitle={product.name}
             onOpenBenefit={onOpenBenefit}
             limit={4}
-          />
+          />}
+          {isDish ? (
+            <a className="product-detail-heating-link" href="#termalizacion">Cómo calentar tu plato <ArrowDown size={18} aria-hidden="true" /></a>
+          ) : <>
           <strong>{formatPrice(product.price)}</strong>
           <ProductAvailability product={product} />
-          {isMixDish ? <a href="/tienda#mix" className="primary-button">Elegir en Arma tu Mix</a> : <ProductPurchaseButton product={product} onAdd={onAdd}>
+          <ProductPurchaseButton product={product} onAdd={onAdd}>
             <Plus size={18} />
             {product.purchaseLabel || "Agregar al pedido"}
-          </ProductPurchaseButton>}
+          </ProductPurchaseButton>
+          </>}
         </div>
       </section>
 
       <section className="product-detail-content" aria-label="Detalle del producto">
-        {!isMonthlyPlan && (
+        {isDish && (
+          <section className="product-detail-panel product-detail-heating" id="termalizacion" aria-labelledby="dish-heating-title" tabIndex={-1}>
+            <h2 id="dish-heating-title">Cómo calentar tu plato</h2>
+            <p className="product-detail-heating-text">{heatingInstructions || "Por ahora no tenemos instrucciones para este plato. Consúltanos antes de calentarlo."}</p>
+          </section>
+        )}
+        {!isMonthlyPlan && !isDish && (
         <div className="product-detail-panel">
-          <h2>{isFamilyDish ? "Cómo retermalizar / preparar" : "Receta"}</h2>
+          <h2>Receta</h2>
           <p>{formatDisplayDescription(product.rethermalizationInstructions || product.recipeSummary || product.description)}</p>
           {recipeSteps.length > 0 && (
             <ol className="recipe-step-list">
@@ -3521,17 +3537,9 @@ function ProductDetailPage({ product, image, loading, qrLink, onAdd, onBackToSho
         </div>
         )}
 
-        {(isFamilyDish || isMixDish) && (
-          <div className="product-detail-panel">
-            <h2>Información nutricional</h2>
-            {product.nutritionDescription && <p>{product.nutritionDescription}</p>}
-            <ProductNutritionFacts product={product} />
-          </div>
-        )}
-
         {!isMonthlyPlan && (
         <div className="product-detail-panel">
-          <h2>Ingredientes</h2>
+          <h2>{isDish ? "Ingredientes y alérgenos" : "Ingredientes"}</h2>
           {product.ingredients?.length ? (
             <ul className="product-pill-list">
               {product.ingredients.map((ingredient) => <li key={ingredient}>{ingredient}</li>)}
@@ -3545,6 +3553,15 @@ function ProductDetailPage({ product, image, loading, qrLink, onAdd, onBackToSho
             </p>
           )}
         </div>
+        )}
+
+        {isDish && (
+          <div className="product-detail-panel">
+            <h2>Información nutricional</h2>
+            {product.nutritionDescription && <p>{product.nutritionDescription}</p>}
+            <ProductNutritionFacts product={product} />
+            <BenefitIconList benefits={benefits} contextTitle={product.name} onOpenBenefit={onOpenBenefit} limit={4} />
+          </div>
         )}
 
         {isMonthlyPlan && (
@@ -3583,6 +3600,16 @@ function ProductDetailPage({ product, image, loading, qrLink, onAdd, onBackToSho
           </div>
         )}
       </section>
+      {isDish && (
+        <div className="product-detail-purchase">
+          <strong>{formatPrice(product.price)}</strong>
+          <ProductAvailability product={product} />
+          {isMixDish ? <a href="/tienda#mix" className="primary-button">Elegir en Arma tu Mix</a> : <ProductPurchaseButton product={product} onAdd={onAdd}>
+            <Plus size={18} aria-hidden="true" />
+            {product.purchaseLabel || "Agregar al pedido"}
+          </ProductPurchaseButton>}
+        </div>
+      )}
     </article>
   );
 }
