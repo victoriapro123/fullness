@@ -3461,6 +3461,11 @@ function ProductDetailPage({ product, image, loading, qrLink, onAdd, onBackToSho
     ? product.rethermalizationInstructions.trim()
     : "";
   const isMonthlyPlan = getProductType(product) === "plan" && product.planFrequency === "monthly";
+  const productPhoto = (
+    <div className="product-detail-media">
+      <img src={image} alt={product.name} />
+    </div>
+  );
 
   return (
     <article className={`product-detail-page${isDish ? " product-detail-dish" : ""}`}>
@@ -3487,9 +3492,12 @@ function ProductDetailPage({ product, image, loading, qrLink, onAdd, onBackToSho
       </button>
 
       <section className="product-detail-hero">
-        <div className="product-detail-media">
-          <img src={image} alt={product.name} />
-        </div>
+        {isDish ? (
+          <div className="product-detail-photo-group">
+            {productPhoto}
+            <a className="product-detail-heating-link" href="#termalizacion">Cómo calentar tu plato <ArrowDown size={18} aria-hidden="true" /></a>
+          </div>
+        ) : productPhoto}
         <div className="product-detail-copy">
           <p className="eyebrow">{formatDisplayEyebrow((isDish ? getProductTypeLabel(product) : product.tag) || getProductTypeLabel(product))}</p>
           <h1>{formatDisplayTitle(product.name)}</h1>
@@ -3505,9 +3513,7 @@ function ProductDetailPage({ product, image, loading, qrLink, onAdd, onBackToSho
             onOpenBenefit={onOpenBenefit}
             limit={4}
           />}
-          {isDish ? (
-            <a className="product-detail-heating-link" href="#termalizacion">Cómo calentar tu plato <ArrowDown size={18} aria-hidden="true" /></a>
-          ) : <>
+          {!isDish && <>
           <strong>{formatPrice(product.price)}</strong>
           <ProductAvailability product={product} />
           <ProductPurchaseButton product={product} onAdd={onAdd}>
