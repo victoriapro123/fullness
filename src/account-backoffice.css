@@ -2752,12 +2752,15 @@
    Se acota cada capa para que las grillas internas puedan encogerse antes de
    pasar a una columna. */
 .backoffice-meal-library-editor-overlay {
+  grid-template-columns: minmax(0, 1fr);
   overflow-x: hidden;
 }
 
 .backoffice-workspace-form.backoffice-meal-library-form {
-  width: min(960px, calc(100vw - 24px));
-  max-width: calc(100vw - 24px);
+  grid-template-columns: minmax(0, 1fr);
+  width: min(960px, 100%);
+  max-width: 100%;
+  justify-self: center;
   overflow-x: hidden;
 }
 

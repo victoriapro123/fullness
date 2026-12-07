@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Copy,Download} from 'lucide-react';
+import {ArrowUpRight,Copy,Download,QrCode} from 'lucide-react';
 import {dishCsv,dishLink,dishSlug} from '../lib/dish-links.js';
 import './dish-link-controls.css';
 export function DishLink({kind,id,available}){
@@ -11,10 +11,17 @@ export function DishLink({kind,id,available}){
     catch{setFeedback('No se pudo copiar. Abre el enlace y copia la dirección desde el navegador.');}
   }
   return <section className="dish-qr-link" aria-label="Enlace para QR">
-    <strong>Enlace para QR</strong>
-    <div><a href={url} target="_blank" rel="noopener noreferrer">{url}</a>
-      <button type="button" className="google-button" onClick={copy}><Copy size={16} aria-hidden="true"/> Copiar enlace</button></div>
-    <small>Slug: {dishSlug(kind,id)}{available===false?' · El plato todavía no está disponible en la tienda.':''}</small>
+    <div className="dish-qr-heading"><QrCode size={18} aria-hidden="true"/><strong>Enlace para QR</strong></div>
+    <p>Usa este enlace permanente para crear el QR del plato.</p>
+    <div className="dish-qr-actions">
+      <button type="button" onClick={copy}><Copy size={16} aria-hidden="true"/> Copiar enlace</button>
+      <a href={url} target="_blank" rel="noopener noreferrer">Abrir ficha pública <ArrowUpRight size={16} aria-hidden="true"/></a>
+    </div>
+    {available===false&&<small>El plato todavía no está disponible en la tienda.</small>}
+    <details className="dish-qr-details">
+      <summary>Ver dirección y slug</summary>
+      <div><small>Dirección</small><code>{url}</code><small>Slug</small><code>{dishSlug(kind,id)}</code></div>
+    </details>
     <span role="status">{feedback}</span>
   </section>;
 }
