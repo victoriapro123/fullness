@@ -114,7 +114,6 @@ import {DispatchCalendarAdmin} from "./components/dispatch-calendar.jsx";
 import {CustomPlanBuilder,CustomPlanBreakdown} from "./components/custom-plan-builder.jsx";
 import {MealprepPublicationControls,MealprepLeaveDialog} from "./components/mealprep-publication-controls.jsx";
 import {validMealprepPrice,mealprepPublicationState,mealprepDraftLabel,mealprepFormChange} from "./lib/mealprep-publication.js";
-import {ExperienceNotice} from './components/experience-notice.jsx';
 import {checkoutAttemptKey,forgetCheckoutAttemptKey} from './lib/checkout-attempt.js';
 const MealprepStockProvider=({children})=>children;
 const MealprepStockStatus=()=>null;
@@ -10066,9 +10065,6 @@ function App() {
         </div>
       )}
 
-      {isShopPage && !ECOMMERCE_MAINTENANCE && (
-        <ExperienceNotice eligible={introConsumed && !accountOpen && !cartOpen && !adminOpen && !menuOpen && !passwordSetupOpen && !checkoutResult && window.location.hash !== "#backoffice"} />
-      )}
       {currentPath === "/" && !currentProductSlug && subscriptionPopupOpen && (
         <SubscriptionLightbox
           settings={subscriptionPopupSettings}

@@ -1,15 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const main=await readFile(new URL('../src/main.jsx',import.meta.url),'utf8');
-const notice=await readFile(new URL('../src/components/experience-notice.jsx',import.meta.url),'utf8');
-assert.match(main,/isShopPage && !ECOMMERCE_MAINTENANCE && \(\s*<ExperienceNotice eligible={introConsumed/);
+assert.doesNotMatch(main,/ExperienceNotice|experience-notice|fase beta/i);
 assert.match(main,/currentPath === "\/" && !currentProductSlug && subscriptionPopupOpen && \(\s*<SubscriptionLightbox\s+settings={subscriptionPopupSettings}/);
 assert.match(main,/currentPath === "\/" && <IntroScrollSequence \/>/);
-assert.doesNotMatch(main,/TEMP_EXPERIENCE_NOTICE_ENABLED/);
-assert.match(notice,/fullness_mix_beta_notice_v1/);
-assert.match(notice,/FASE BETA/);
-assert.match(notice,/showModal\(\)/);
-assert.match(notice,/aria-describedby="experience-notice-body"/);
-assert.match(notice,/https:\/\/wa.me\/56996588199/);
-assert.doesNotMatch(notice,/fetch\(|localStorage|subscriptionPopupStorageKey/);
-console.log('PASS: animación y lightbox original en Inicio; aviso beta por sesión sólo en Arma tu Mix.');
+console.log('PASS: Arma tu Mix sin el aviso beta; animación y lightbox original conservados en Inicio.');
