@@ -22,3 +22,29 @@
 .restaurant-menu-records small { display: block; }
 .restaurant-menu-records strong { overflow-wrap: anywhere; }
 .restaurant-menu-records button { min-height: 44px; padding-inline: .85rem; background: var(--paper); color: var(--ink); border: 1px solid var(--copper); }
+.restaurant-menu-admin :is(.restaurant-menu-gallery,.restaurant-menu-description,.restaurant-menu-block) { min-width:0; margin:0; }
+.restaurant-menu-admin :is(.restaurant-menu-gallery,.restaurant-menu-description) { padding:clamp(.65rem,2.5vw,1.2rem); }
+.restaurant-menu-gallery ol { display:grid; gap:.45rem; list-style:none; padding:0; margin:0; }
+.restaurant-menu-gallery li { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem .8rem; padding:.5rem 0; border-top:1px solid var(--editorial-line); }
+.restaurant-menu-gallery li img { width:clamp(3.25rem,12vw,6rem); height:auto; aspect-ratio:4/3; object-fit:cover; }
+.menu-photo-actions,.menu-block-marks,.menu-editor-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem; min-width:0; }
+.menu-photo-actions { margin-inline-start:auto; }
+.restaurant-menu-admin :is(.menu-photo-actions,.menu-block-marks) button { min-width:44px; min-height:44px; border:1px solid var(--copper); color:var(--ink); background:var(--paper); cursor:pointer; }
+.restaurant-menu-admin :is(.menu-photo-actions,.menu-block-marks) button:hover:not(:disabled),
+.restaurant-menu-admin .menu-block-marks [aria-pressed="true"] { background:var(--sage); }
+.restaurant-menu-admin .restaurant-menu-block { padding:.75rem; }
+.menu-block-toolbar { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) auto; align-items:end; gap:.5rem; }
+.menu-editor-toolbar { justify-content:space-between; }
+.restaurant-menu-admin .menu-rich-text { white-space:pre-wrap; overflow-wrap:anywhere; font-family:var(--font-body); }
+.restaurant-menu-admin { --restaurant-editorial-font:"Trebuchet MS",Arial,sans-serif; --restaurant-classic-font:Georgia,serif; }
+.restaurant-menu-admin .menu-rich-text.font-editorial { font-family:var(--restaurant-editorial-font); }
+.restaurant-menu-admin .menu-rich-text.font-classic { font-family:var(--restaurant-classic-font); }
+.restaurant-menu-admin .menu-rich-text.size-small { font-size:.85rem; }
+.restaurant-menu-admin .menu-rich-text.size-normal { font-size:1rem; }
+.restaurant-menu-admin .menu-rich-text.size-large { font-size:1.3rem; }
+.restaurant-menu-admin .menu-rich-text.is-bold { font-weight:700; }
+.restaurant-menu-admin .menu-rich-text.is-italic { font-style:italic; }
+.restaurant-menu-preview-photos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.35rem; }
+.restaurant-menu-preview-photos img { width:100%; height:auto; display:block; }
+.restaurant-menu-preview-photos img:first-child { grid-column:1/-1; }
+@media(max-width:640px){.menu-block-toolbar { grid-template-columns:repeat(2,minmax(0,1fr)); }}

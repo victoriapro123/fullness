@@ -1,5 +1,17 @@
 export const RESTAURANT_MENU_FOLDER = 'images/restaurant-menus';
 export const RESTAURANT_MENU_MAX_PRICE = 9_999_999;
+export const RESTAURANT_MENU_PHOTO_LIMIT = 10;
+export const MENU_DESCRIPTION_LIMIT = 2400;
+export const MENU_BLOCK_LIMIT = 16;
+export const MENU_BLOCK_FONTS = {brand:'Fullness',editorial:'Editorial',classic:'Clásica'};
+export const MENU_BLOCK_SIZES = {small:'Pequeño',normal:'Normal',large:'Grande'};
+export const MENU_BLOCK_TYPES = {paragraph:'Párrafo',heading:'Título',list:'Lista'};
+
+export const menuBlock = (text='') => ({text,type:'paragraph',font:'brand',size:'normal',bold:false,italic:false});
+export const menuPhotos = menu => Array.isArray(menu?.photos)
+  ? menu.photos : [...new Set([menu?.photo,menu?.hoverPhoto].filter(Boolean))];
+export const menuBlocks = menu => Array.isArray(menu?.descriptionBlocks)
+  ? menu.descriptionBlocks : [menuBlock(menu?.description || '')];
 
 export function validRestaurantMenuPhoto(value) {
   if (typeof value !== 'string' || !value.startsWith('/api/media?key=')) return false;

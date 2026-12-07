@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {normalizeRestaurantMenu,listRestaurantMenus,saveRestaurantMenu} from '../server/restaurant-menus.mjs';
+import {menuPhotos,menuBlocks,menuBlock} from '../src/lib/restaurant-menus.js';
+
+const image=i=>'/api/media?key=images%2Frestaurant-menus%2F2026-12%2F'+i+'.jpg';
+const base={name:'Menú navideño',description:'Entrada y fondo',photo:image(0),hoverPhoto:image(1),price:13500,isActive:false,online:false};
+assert.deepEqual(menuPhotos(base),[image(0),image(1)]);
+assert.deepEqual(menuBlocks(base),[menuBlock(base.description)]);
+const photos=Array.from({length:10},(_,i)=>image(9-i));
+const descriptionBlocks=[{...menuBlock('Entrada'),type:'heading',font:'editorial',bold:true},{...menuBlock('Ensalada\nSopa'),type:'list',font:'classic',italic:true,size:'large'}];
+const formatted=normalizeRestaurantMenu({...base,photos,descriptionBlocks});
+assert.equal(formatted.photo_url,photos[0]);
+assert.equal(formatted.secondary_photo_url,photos[1]);
+assert.equal(formatted.description,'Entrada\n\nEnsalada\nSopa');
+assert.deepEqual(formatted.restaurant_menu_description_blocks,descriptionBlocks);
+for(const list of [[...photos,image(11)],[image(0),image(0)],['https://example.com/foo.jpg']])assert.throws(()=>normalizeRestaurantMenu({...base,photos:list}),/hasta 10/);
+for(const block of [{...menuBlock(),font:'other'},{...menuBlock(),italic:'true'},{...menuBlock(),type:'html'}])assert.throws(()=>normalizeRestaurantMenu({...base,descriptionBlocks:[block]}),/formato/);
+assert.throws(()=>normalizeRestaurantMenu({...base,descriptionBlocks:[menuBlock('x'.repeat(2401))]}),/2.400/);
+const original={id:'10000000-0000-4000-8000-000000000001',product_type:'menu',slug:'navidad',name:base.name,description:base.description,photo_url:base.photo,secondary_photo_url:base.hoverPhoto,price_clp:base.price,is_active:false,online_order_enabled:false,restaurant_menu_revision:1,restaurant_menu_photos:null,restaurant_menu_description_blocks:null};
+let row=original;
+const builder={select(){return this;},eq(){return this;},order(){return this;},update(patch){row={...row,...patch};return this;},maybeSingle(){return Promise.resolve({data:row});},then(resolve){return Promise.resolve({data:[row]}).then(resolve);}};
+const db={from:()=>builder};
+const [before]=await listRestaurantMenus(db,{admin:true});
+assert.deepEqual(menuPhotos(before),[base.photo,base.hoverPhoto]);
+assert.equal(menuBlocks(before)[0].text,base.description);
+const saved=await saveRestaurantMenu(db,{...base,id:original.id,revision:1,photos,descriptionBlocks},{editing:true});
+assert.deepEqual(saved.photos,photos);
+assert.deepEqual(saved.descriptionBlocks,descriptionBlocks);
+assert.equal(saved.revision,2);
+
+if(process.env.FULLNESS_PGLITE_MODULE){
+  const {PGlite}=await import(pathToFileURL(process.env.FULLNESS_PGLITE_MODULE));
+  const pg=new PGlite();
+  await pg.exec("create table public.menu_items(id int primary key, product_type text not null, description text not null, photo_url text); alter table public.menu_items enable row level security; insert into public.menu_items values(1,'menu','Descripción anterior','portada-original'),(2,'family','Familiar',null);");
+  await pg.exec(await readFile(new URL('../supabase/migrations/20261207131721_restaurant_menu_gallery_and_rich_description.sql',import.meta.url),'utf8'));
+  const {rows:[old]}=await pg.query('select * from public.menu_items where id=1');
+  assert.equal(old.description,'Descripción anterior');
+  assert.equal(old.photo_url,'portada-original');
+  assert.equal(old.restaurant_menu_photos,null);
+  assert.equal(old.restaurant_menu_description_blocks,null);
+  await pg.query('update public.menu_items set restaurant_menu_photos=$1, restaurant_menu_description_blocks=$2 where id=1',[photos,JSON.stringify(descriptionBlocks)]);
+  await assert.rejects(pg.query('update public.menu_items set restaurant_menu_photos=$1 where id=1',[[...photos,image(11)]]),/restaurant_menu_photo_limit/);
+  await assert.rejects(pg.query('update public.menu_items set restaurant_menu_photos=$1 where id=2',[photos]),/restaurant_menu_photo_limit/);
+  assert.equal((await pg.query("select relrowsecurity from pg_class where oid='public.menu_items'::regclass")).rows[0].relrowsecurity,true);
+  await pg.close();
+  console.log('PASS PostgreSQL: migración aditiva, ficha anterior intacta, límite y RLS.');
+}
+console.log('PASS: galería, texto enriquecido, validación y relectura compatible.');
