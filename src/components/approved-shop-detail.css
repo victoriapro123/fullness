@@ -1,0 +1,37 @@
+/* Inside the approved shop's shadow root: this is page content, not a dialog. */
+.approved-page :is(#approved-hero,#approved-sections,#approved-product-detail)[hidden] { display:none; }
+.shop-dish-detail {
+  width:min(100%,73rem); margin-inline:auto;
+  padding:clamp(1rem,4vw,3rem) clamp(1rem,5vw,3.25rem) clamp(5rem,10vw,8rem);
+  color:var(--text); overflow-wrap:anywhere;
+}
+.shop-dish-back {
+  display:inline-flex; align-items:center; gap:.55rem; min-height:44px; padding:.4rem .65rem;
+  border:1px solid var(--line); background:transparent; color:var(--plum); cursor:pointer;
+}
+.shop-dish-back:hover { background:var(--sage); }
+.shop-dish-title { margin:clamp(1rem,3vw,2rem) 0 1.2rem; }
+.shop-dish-title .eyebrow { margin:0 0 .45rem; }
+.shop-dish-title h1 {
+  font-family:inherit; font-size:clamp(1.65rem,4.5vw,3rem); font-weight:500;
+  line-height:1.17; text-transform:uppercase; text-wrap:balance; margin:0;
+}
+.shop-dish-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:clamp(1.2rem,4vw,3.2rem); }
+.shop-dish-columns > * { min-width:0; }
+.shop-dish-detail .gallery img {
+  display:block; width:100%; height:auto; aspect-ratio:auto; object-fit:contain;
+  border:1px solid var(--line); user-select:none; touch-action:pan-y pinch-zoom;
+}
+.shop-dish-detail .gallery-buttons button { min-width:0; cursor:pointer; }
+.shop-dish-detail .product-info > p:first-child { margin-top:0; }
+.shop-dish-detail .shop-dish-add { max-width:100%; min-height:48px; text-align:center; }
+.shop-dish-detail .shop-dish-selection { margin:.5rem 0 0; font-size:.85rem; }
+.shop-dish-selection:empty { margin:0; }
+.shop-dish-section { margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--line); }
+.shop-dish-section h2 { font-family:inherit; font-size:1rem; line-height:1.35; text-transform:uppercase; text-wrap:balance; }
+.shop-dish-section p { line-height:1.65; margin:.75rem 0; }
+.shop-dish-section .preparation { white-space:pre-wrap; }
+@media(max-width:760px){
+  .shop-dish-columns { grid-template-columns:minmax(0,1fr); }
+  .shop-dish-detail .shop-dish-add { width:100%; }
+}

@@ -20,5 +20,9 @@ assert.match(shop,/setSurface\(\{shadow,mobile\}\)/,'Responsive remount must ren
 assert.match(shop,/id==='category-trigger'/,'The original mobile filter must be wired');
 assert.doesNotMatch(shop,/<button[^>]*className="filter-trigger"/,'Do not duplicate the reference filter');
 assert.match(shop,/publicAllergens\(detail.allergens\)/);assert.match(shop,/color-scheme:light/);
+assert.match(shop,/<main id="inicio">.*id="approved-product-detail" hidden/s,'La ficha pertenece al contenido principal de la tienda');
+assert.match(shop,/<article className="shop-dish-detail" aria-labelledby="mix-product-title"/);
+assert.doesNotMatch(shop,/<dialog[^>]+id="product"/,'No abrir la ficha de un plato en un modal');
+assert.match(shop,/Volver al catálogo/);
 assert.match(main,/headers=await checkoutHeaders\(\)/);assert.match(main,/stockLetter.items\?\.find\(p=>p.libraryMealId===item.libraryMealId\)/);
 console.log('PASS approved desktop/mobile references, exact hero/icons/section order, dialog CSS preservation, responsive portal renewal, original filter, safe product display and checkout integration.');

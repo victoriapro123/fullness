@@ -2,6 +2,7 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import references from './approved-shop-reference.json';
 import './approved-shop-host.css';
+import shopDetailCss from './approved-shop-detail.css?inline';
 import {MIX_CATEGORIES,mixCategory,mixPhotos,publicAllergens,MIX_DELIVERY_NOTICE} from '../lib/mix-commerce.js';
 import box from '../assets/ecommerce/fullness-hero-box-curated-cutout-v1.png';
 import botanical from '../assets/coliflor-hero-planes.png';
@@ -17,7 +18,7 @@ export function ApprovedShop({data,families=[],cart,onQuantity,onCart,onMember,o
  const callbacks=useRef({onCart,onMember,onCommunity,onAbout});callbacks.current={onCart,onMember,onCommunity,onAbout};
  const [filter,setFilter]=useState('Todos'),[detail,setDetail]=useState(null),[photo,setPhoto]=useState(0),[filtersOpen,setFiltersOpen]=useState(false),[menuOpen,setMenuOpen]=useState(false);
  const [activeDock,setActiveDock]=useState(()=>['#mix','#familiares'].includes(location.hash)?'mix':'inicio');
- const detailRef=useRef(null),filterRef=useRef(null),menuRef=useRef(null),cartRef=useRef(null),lastFocus=useRef(null),swipeStart=useRef(null);
+ const filterRef=useRef(null),menuRef=useRef(null),cartRef=useRef(null),lastFocus=useRef(null),swipeStart=useRef(null),productReturn=useRef(null),returnTarget=useRef(null);
  const items=(data?.items||[]).map(item=>({...item,name:item.title,kind:'mealprep',productType:'mealprep',price:item.priceClp,category:mixCategory(item)}));
  const products=[...items,...families.map(i=>({...i,kind:'family',category:'Familiar'}))];
  const selected=id=>cart.find(i=>i.id===id)?.qty||0;
@@ -25,7 +26,8 @@ export function ApprovedShop({data,families=[],cart,onQuantity,onCart,onMember,o
  useLayoutEffect(()=>{
   if(!host)return;
   const shadow=host.shadowRoot||host.attachShadow({mode:'open'}),ref=references[mobile?1:0];
-  shadow.innerHTML=`<style>${ref.css}\n${bridgeCss}\n${intrinsicSizingCss}</style><div class="approved-page"><div id="shop-header-slot">${assetHtml(ref.header)}</div><main id="inicio"><div id="approved-hero"></div><div id="approved-sections">${assetHtml(ref.sections)}</div></main>${assetHtml(ref.footer)}<div id="approved-overlays"></div><div id="approved-selection"></div></div>`;
+  shadow.innerHTML=`<style>${ref.css}\n${bridgeCss}\n${intrinsicSizingCss}
+${shopDetailCss}</style><div class="approved-page"><div id="shop-header-slot">${assetHtml(ref.header)}</div><main id="inicio"><div id="approved-hero"></div><div id="approved-sections">${assetHtml(ref.sections)}</div><div id="approved-product-detail" hidden></div></main>${assetHtml(ref.footer)}<div id="approved-overlays"></div><div id="approved-selection"></div></div>`;
   const hero=shadow.getElementById('approved-hero');
   if(mobile)hero.innerHTML=assetHtml(ref.hero);else hero.attachShadow({mode:'open'}).innerHTML=`<style>${ref.heroCss}</style><div class="route-shop"><div class="shop-page-shell"><section class="meal-prep-shop shop-commerce-page">${assetHtml(ref.hero)}</section></div></div>`;
   const page=shadow.querySelector('.approved-page');
@@ -36,8 +38,15 @@ export function ApprovedShop({data,families=[],cart,onQuantity,onCart,onMember,o
    if(a.hasAttribute('data-member')){e.preventDefault();setMenuOpen(false);callbacks.current.onMember();return;}
    if(href?.includes('/comunidad')){e.preventDefault();callbacks.current.onCommunity(e);return;}
    if(href?.includes('/quienes-somos')){e.preventDefault();callbacks.current.onAbout(e);return;}
-   if(href==='#inicio'){e.preventDefault();setActiveDock('inicio');shadow.getElementById('inicio').scrollIntoView({behavior:'smooth'});return;}
-   if(href?.startsWith('#')){const target=shadow.getElementById(href.slice(1));if(target){e.preventDefault();if(['#mix','#familiares'].includes(href))setActiveDock('mix');if(a.hasAttribute('data-conditions'))target.open=true;target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'start'});setMenuOpen(false);}}
+   if(href?.startsWith('#')){const target=shadow.getElementById(href.slice(1));if(target){
+    e.preventDefault();
+    if(href==='#inicio')setActiveDock('inicio');
+    if(['#mix','#familiares'].includes(href))setActiveDock('mix');
+    if(a.hasAttribute('data-conditions'))target.open=true;
+    if(!shadow.getElementById('approved-product-detail').hidden){returnTarget.current=href.slice(1);setDetail(null);}
+    else target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'start'});
+    setMenuOpen(false);
+   }}
   };
   const click=e=>{const b=e.composedPath().find(n=>n?.tagName==='BUTTON');if(b?.hasAttribute('data-cart'))callbacks.current.onCart();if(b?.classList.contains('menu-toggle')){lastFocus.current=b;setMenuOpen(true);}if(b?.id==='category-trigger'){lastFocus.current=b;setFiltersOpen(true);}};
   shadow.addEventListener('click',reveal);shadow.addEventListener('click',click);setSurface({shadow,mobile});
@@ -45,16 +54,38 @@ export function ApprovedShop({data,families=[],cart,onQuantity,onCart,onMember,o
  },[host,mobile]);
  useEffect(()=>{if(!root)return;root.querySelector('#badge').textContent=cart.reduce((n,i)=>n+i.qty,0);const covers=[root.querySelector('#individual-cover'),root.querySelector('#family-cover')];for(const [i,img]of covers.entries()){const product=i?(products.find(p=>p.kind==='family'&&/estofado/i.test(p.name))||products.find(p=>p.kind==='family')):items[0];if(img&&product)img.src=mixPhotos(product)[0]||'';}},[surface,cart,data,families]);
  function modal(ref,open){if(!ref.current)return;if(open&&!ref.current.open)ref.current.showModal();else if(!open&&ref.current.open)ref.current.close();}
- useEffect(()=>modal(detailRef,Boolean(detail)),[detail,surface]);useEffect(()=>modal(filterRef,filtersOpen),[filtersOpen,surface]);useEffect(()=>modal(menuRef,menuOpen),[menuOpen,surface]);useEffect(()=>modal(cartRef,cartOpen),[cartOpen,surface]);
+useEffect(()=>modal(filterRef,filtersOpen),[filtersOpen,surface]);useEffect(()=>modal(menuRef,menuOpen),[menuOpen,surface]);useEffect(()=>modal(cartRef,cartOpen),[cartOpen,surface]);
  useEffect(()=>{const label=root?.querySelector('#category-trigger strong');if(label)label.textContent=`${filter} ▾`;},[filter,surface]);
  useEffect(()=>{if(!root)return;const hash=location.hash.slice(1);if(hash==='mix'||hash==='familiares'||hash==='como-funciona')root.getElementById(hash)?.scrollIntoView();},[root]);
- function showProduct(item){
+ useLayoutEffect(()=>{
+  if(!root)return;
+  const section=root.getElementById('approved-product-detail');
+  root.getElementById('approved-hero').hidden=Boolean(detail);
+  root.getElementById('approved-sections').hidden=Boolean(detail);
+  section.hidden=!detail;
+  if(detail){
+    section.scrollIntoView({behavior:'instant',block:'start'});
+    section.querySelector('h1')?.focus({preventScroll:true});
+  }else if(productReturn.current){
+    const {trigger,y}=productReturn.current;
+    productReturn.current=null;
+    if(returnTarget.current){
+      root.getElementById(returnTarget.current)?.scrollIntoView({behavior:'instant',block:'start'});
+      returnTarget.current=null;
+    }else{
+      window.scrollTo({top:y,left:0,behavior:'instant'});
+      if(trigger?.isConnected)trigger.focus({preventScroll:true});
+      else root.querySelector('.card-link')?.focus({preventScroll:true});
+    }
+  }
+ },[surface,detail]);
+ function showProduct(item,trigger){
   if(detail?.id!==item.id){const analyticsItem=buildAnalyticsItem(item);trackEvent('view_item',{currency:'CLP',value:analyticsItem.price,items:[analyticsItem]});}
-  lastFocus.current=root.activeElement;setPhoto(0);setDetail(item);
+  productReturn.current={trigger,y:window.scrollY};setPhoto(0);setDetail(item);
  }
- function closeDetail(){setDetail(null);lastFocus.current?.focus?.();}
+ function closeDetail(){setDetail(null);}
  function quantity(item){const qty=selected(item.id);return <div className="qty"><button type="button" disabled={!qty||checkout.submitting} aria-label={`Quitar ${item.name}`} onClick={()=>onQuantity(item,Math.max(0,qty-1))}>−</button><output aria-label={`Cantidad de ${item.name}`}>{qty}</output><button type="button" disabled={checkout.submitting||qty>=1000} aria-label={`Agregar ${item.name}`} onClick={()=>onQuantity(item,qty+1)}>+</button></div>;}
- function card(item){const photos=mixPhotos(item);return <article className="card" key={item.id}><button type="button" className="card-photo" onClick={()=>showProduct(item)} aria-label={`Ver fotos de ${item.name}`}>{photos[0]?<img src={photos[0]} alt={`${item.name}, plato montado`} width="640" height="480" loading="lazy"/>:<span className="photo-placeholder">FULLNESS LAB</span>}{photos[1]&&<img className="second" src={photos[1]} alt="" aria-hidden="true" width="640" height="480" loading="lazy"/>}<span className="photo-caption">VER LAS DOS FOTOS ↗</span></button><div className="card-copy"><span className="category">{item.kind==='family'?(item.servingLabel||'Para compartir'):`${item.category} · Individual`}</span><h3>{item.name}</h3><p className="price">{money(item.price)}</p><button type="button" className="card-link" onClick={()=>showProduct(item)}>Ver el plato</button>{quantity(item)}</div></article>;}
+ function card(item){const photos=mixPhotos(item);return <article className="card" key={item.id}><button type="button" className="card-photo" onClick={event=>showProduct(item,event.currentTarget)} aria-label={`Ver fotos de ${item.name}`}>{photos[0]?<img src={photos[0]} alt={`${item.name}, plato montado`} width="640" height="480" loading="lazy"/>:<span className="photo-placeholder">FULLNESS LAB</span>}{photos[1]&&<img className="second" src={photos[1]} alt="" aria-hidden="true" width="640" height="480" loading="lazy"/>}<span className="photo-caption">VER LAS DOS FOTOS ↗</span></button><div className="card-copy"><span className="category">{item.kind==='family'?(item.servingLabel||'Para compartir'):`${item.category} · Individual`}</span><h3>{item.name}</h3><p className="price">{money(item.price)}</p><button type="button" className="card-link" onClick={event=>showProduct(item,event.currentTarget)}>Ver el plato</button>{quantity(item)}</div></article>;}
  const closeButton=(label,fn)=><button className="close" type="button" onClick={fn} aria-label={label}>×</button>;
  const nav=<nav className="menu-links" aria-label="Menú móvil"><a href="#mix">ARMA TU MIX</a><a href="/comunidad">COMUNIDAD</a><a href="/quienes-somos">NOSOTROS</a><a href="#contacto">CONTACTO</a><a href="#" data-member>ACCESO MIEMBROS</a></nav>;
  const photos=detail?mixPhotos(detail):[];
@@ -62,10 +93,47 @@ export function ApprovedShop({data,families=[],cart,onQuantity,onCart,onMember,o
   {createPortal(<>{MIX_CATEGORIES.map(c=><button type="button" className="filter" key={c} aria-pressed={filter===c} onClick={()=>setFilter(c)}>{c.toUpperCase()}</button>)}</>,root.querySelector('.filters'))}
   {createPortal(<>{items.filter(i=>filter==='Todos'||i.category===filter).map(card)}{(!items.length||data.error)&&<p className="empty" role="status">{data.loading?'Cargando nuestras preparaciones…':data.error||'Pronto tendremos nuevas preparaciones disponibles.'}</p>}{items.length>0&&filter!=='Todos'&&!items.some(i=>i.category===filter)&&<p className="empty" role="status">Por ahora no tenemos platos disponibles en esta categoría.</p>}</>,root.getElementById('products'))}
   {createPortal(<>{products.filter(i=>i.kind==='family').map(card)}{!families.length&&<p className="empty">Pronto tendremos nuevas preparaciones para compartir.</p>}</>,root.getElementById('families'))}
+  {detail&&createPortal(<article className="shop-dish-detail" aria-labelledby="mix-product-title">
+    <button className="shop-dish-back" type="button" onClick={closeDetail}><span aria-hidden="true">←</span> Volver al catálogo</button>
+    <header className="shop-dish-title">
+      <p className="eyebrow">{detail.kind==='family'?'PARA COMPARTIR':'ARMA TU MIX · MEALPREP INDIVIDUAL'}</p>
+      <h1 id="mix-product-title" tabIndex={-1}>{detail.name}</h1>
+    </header>
+    <div className="shop-dish-columns">
+      <div className="gallery">
+        {photos.length>0?<img src={photos[photo]||photos[0]} alt={detail.name} width="640" height="480"
+          onPointerDown={e=>{swipeStart.current=e.clientX;}} onPointerCancel={()=>{swipeStart.current=null;}}
+          onPointerUp={e=>{if(photos.length>1&&swipeStart.current!==null&&Math.abs(e.clientX-swipeStart.current)>35)setPhoto(p=>1-p);swipeStart.current=null;}}/>
+          :<span className="photo-placeholder">FULLNESS LAB</span>}
+        {photos.length>1&&<div className="gallery-buttons" role="group" aria-label="Fotos del plato">
+          <button type="button" aria-pressed={photo===0} onClick={()=>setPhoto(0)}>Plato montado</button>
+          <button type="button" aria-pressed={photo===1} onClick={()=>setPhoto(1)}>Envasado al vacío</button>
+        </div>}
+      </div>
+      <div className="product-info">
+        {detail.description&&<p>{detail.description}</p>}
+        <p className="price">{money(detail.price)}</p>
+        <button className="button shop-dish-add" type="button" onClick={()=>onQuantity(detail,selected(detail.id)+1)} disabled={checkout.submitting||selected(detail.id)>=1000}>Agregar a mi selección</button>
+        <p className="shop-dish-selection" role="status">{selected(detail.id)>0?`${selected(detail.id)} en tu selección`:''}</p>
+        <section className="shop-dish-section">
+          <h2>Ingredientes y alérgenos</h2>
+          {detail.ingredients?.length>0&&<p><b>Ingredientes: </b>{detail.ingredients.join(', ')}.</p>}
+          <p>{publicAllergens(detail.allergens).length?`Alérgenos: ${publicAllergens(detail.allergens).join(', ')}.`:'Consulta al equipo si tienes alguna restricción alimentaria.'} Posible contaminación cruzada con gluten.</p>
+        </section>
+        <section className="shop-dish-section">
+          <h2>Información nutricional</h2>
+          {detail.nutritionDescription&&<p>{detail.nutritionDescription}</p>}
+          {checkout.renderNutrition?.(detail)}
+        </section>
+        {detail.rethermalizationInstructions&&<section className="shop-dish-section">
+          <h2>Cómo prepararlo</h2><p className="preparation">{detail.rethermalizationInstructions}</p>
+        </section>}
+      </div>
+    </div>
+  </article>,root.getElementById('approved-product-detail'))}
   {createPortal(<>
    <dialog ref={menuRef} onClose={()=>{setMenuOpen(false);lastFocus.current?.focus?.();}}><div className="dialog-header"><h2>FULLNESS LAB</h2>{closeButton('Cerrar menú',()=>setMenuOpen(false))}</div>{nav}</dialog>
    <dialog ref={filterRef} id="mobile-filters" aria-labelledby="mix-filter-title" onClose={()=>{setFiltersOpen(false);lastFocus.current?.focus?.();}}><div className="dialog-header"><h2 id="mix-filter-title">FILTRAR POR CATEGORÍA</h2>{closeButton('Cerrar filtros',()=>setFiltersOpen(false))}</div><div className="dialog-body">{MIX_CATEGORIES.map(c=><button type="button" data-choose key={c} aria-pressed={filter===c} onClick={()=>{setFilter(c);setFiltersOpen(false);}}>{c}<span>{filter===c?'✓':''}</span></button>)}</div></dialog>
-   <dialog ref={detailRef} id="product" aria-labelledby="mix-product-title" onClose={closeDetail}><div className="dialog-header"><h2>CONOCE TU PLATO</h2>{closeButton('Cerrar ficha',closeDetail)}</div>{detail&&<div className="dialog-body product-detail"><div className="gallery">{photos.length>0&&<img src={photos[photo]||photos[0]} alt={`${detail.name}, ${photo?'envasado al vacío':'plato montado'}`} width="640" height="480" onPointerDown={e=>{swipeStart.current=e.clientX;}} onPointerUp={e=>{if(photos.length>1&&swipeStart.current!==null&&Math.abs(e.clientX-swipeStart.current)>35)setPhoto(p=>1-p);swipeStart.current=null;}}/>}{photos.length>1&&<><div className="gallery-buttons"><button type="button" aria-pressed={photo===0} onClick={()=>setPhoto(0)}>Plato montado</button><button type="button" aria-pressed={photo===1} onClick={()=>setPhoto(1)}>Envasado al vacío</button></div><p>Desliza la foto o elige una vista.</p></>}</div><div className="product-info"><p className="eyebrow">{detail.kind==='family'?'PARA COMPARTIR':'MEAL PREP INDIVIDUAL'}</p><h3 id="mix-product-title">{detail.name}</h3><p>{detail.description}</p><p className="price">{money(detail.price)}</p>{detail.ingredients?.length>0&&<p><b>Ingredientes: </b>{detail.ingredients.join(', ')}.</p>}<small>{publicAllergens(detail.allergens).length?`Alérgenos: ${publicAllergens(detail.allergens).join(', ')}`:'Consulta al equipo si tienes alguna restricción alimentaria.'} Posible contaminación cruzada con gluten.</small>{detail.nutritionDescription&&<p>{detail.nutritionDescription}</p>}{checkout.renderNutrition?.(detail)}{detail.rethermalizationInstructions&&<p className="preparation"><b>CÓMO PREPARARLO</b><br/>{detail.rethermalizationInstructions}</p>}<button className="button" type="button" onClick={()=>onQuantity(detail,selected(detail.id)+1)} disabled={checkout.submitting}>AGREGAR A MI SELECCIÓN</button></div></div>}</dialog>
    <dialog ref={cartRef} id="cart" aria-labelledby="mix-cart-title" onCancel={e=>{if(checkout.submitting)e.preventDefault();}} onClose={onCloseCart}><div className="dialog-header"><h2 id="mix-cart-title">TU SELECCIÓN</h2>{closeButton('Cerrar carrito',()=>{if(!checkout.submitting)onCloseCart();})}</div><div className="dialog-body"><ShopCheckout cart={cart} quantity={quantity} onQuantity={onQuantity} onMember={onMember} checkout={checkout}/></div></dialog>
   </>,root.getElementById('approved-overlays'))}
   {createPortal(mobile?<nav className="mobile-dock" aria-label="Navegación de la tienda"><a href="#inicio" aria-current={activeDock==='inicio'?'page':undefined}><DockIcon type="home"/><span>Tienda</span></a><a href="#mix" aria-current={activeDock==='mix'?'page':undefined}><DockIcon type="menu"/><span>Carta</span></a><button type="button" onClick={onCart}><DockIcon type="cart"/><span>Mi selección <b className="count-pill">{cart.reduce((n,i)=>n+i.qty,0)||''}</b></span></button></nav>:cart.length>0?<aside className="selection-bar"><div><p>{cart.reduce((n,i)=>n+i.qty,0)} preparaciones · {money(checkout.total)}</p><small>Retiro sin costo · Despacho por separado</small></div><button className="button" type="button" onClick={onCart}>VER MI SELECCIÓN ↗</button></aside>:null,root.getElementById('approved-selection'))}
