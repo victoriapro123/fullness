@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {dishSlug,dishLink,isDishSlug,indexDishProducts,dishExportRows,dishCsv} from '../src/lib/dish-links.js';
+import {dishWorkbook} from '../src/lib/dish-link-workbook.js';
+const id='10000000-0000-4000-8000-000000000001',hidden='10000000-0000-4000-8000-000000000002';
+const family={id,slug:'estofado-original',productType:'family',name:'Familiar',isActive:true};
+const active={libraryMealId:id,title:'Salmón',availableForPlans:true,commercialReady:true,priceClp:10000,slug:'alias-anterior'};
+const inactive={...active,libraryMealId:hidden,availableForPlans:false};
+const catalog=indexDishProducts([family],{enabled:true,items:[active,inactive]});
+assert.equal(catalog.get(dishSlug('mix',id)).name,'Salmón');
+assert.equal(catalog.get('alias-anterior').name,'Salmón');
+assert.equal(catalog.get(dishSlug('family',id)),family);
+assert.equal(catalog.get(family.slug),family);
+assert.equal(catalog.has(dishSlug('mix',hidden)),false);
+assert.equal(indexDishProducts([],{enabled:false,items:[active]}).size,0);
+assert.equal(dishSlug('mix',''), '');
+assert.ok(isDishSlug(dishSlug('mix',id)));
+assert.notEqual(dishLink('family',id),dishLink('mix',id));
+const rows=dishExportRows([{id,name:'Salmón "especial", al limón'},{id:hidden,name:'=1+2'}],[family],x=>x.id===id,x=>x.isActive);
+assert.equal(rows.length,4);
+assert.deepEqual(rows[2].slice(1,3),['Arma tu Mix','No disponible']);
+assert.ok(dishCsv(rows).startsWith('\ufeff'));
+assert.ok(dishCsv(rows).includes('"Salmón ""especial"", al limón"'));
+assert.ok(dishCsv(rows).includes('"\'=1+2"'));
+const bytes=Buffer.from(dishWorkbook(rows));
+let pos=0;const files={};
+while(bytes.readUInt32LE(pos)===0x04034b50){
+  const size=bytes.readUInt32LE(pos+18),n=bytes.readUInt16LE(pos+26),extra=bytes.readUInt16LE(pos+28);
+  const start=pos+30+n+extra;
+  files[bytes.toString('utf8',pos+30,pos+30+n)]=bytes.toString('utf8',start,start+size);
+  pos=start+size;
+}
+assert.equal(bytes.readUInt32LE(pos),0x02014b50);
+const sheet=files['xl/worksheets/sheet1.xml'];
+assert.ok(sheet.includes('<row r="4">')&&sheet.includes('<hyperlink ref="E4"'));
+assert.ok(sheet.includes('Salmón &quot;especial&quot;, al limón')&&sheet.includes('>=1+2</t>')&&!sheet.includes('<f>'));
+assert.ok(files['xl/worksheets/_rels/sheet1.xml.rels'].includes(dishLink('family',id)));
+if(process.argv.includes('--sample-base64'))console.log(bytes.toString('base64'));
+else console.log('PASS QR: enlaces estables, fichas activas, compatibilidad de slugs, Excel/CSV con acentos y protección de fórmulas.');

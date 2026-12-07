@@ -161,6 +161,8 @@ import "./faq.css";
 import "./palette.css";
 import {BackofficeAppearance,BackofficeNavigation} from "./components/backoffice-navigation.jsx";
 import "./components/backoffice-tasks.css";
+import {DishLink,DishLinkDownloads} from "./components/dish-link-controls.jsx";
+import {dishExportRows,indexDishProducts,isDishSlug} from "./lib/dish-links.js";
 import "./landing-cecilia.css";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -543,7 +545,8 @@ function getProductSlugFromPath() {
   if (typeof window === "undefined") return "";
 
   const match = window.location.pathname.match(/^\/producto\/([^/]+)\/?$/);
-  return match ? decodeURIComponent(match[1]) : "";
+  try { return match ? decodeURIComponent(match[1]) : ""; }
+  catch { return match?.[1] || ""; }
 }
 
 function normalizeAuthFlowType(type) {
@@ -2650,6 +2653,7 @@ function getProductType(product) {
 }
 
 function getProductTypeLabel(product) {
+  if (getProductType(product) === "mealprep") return "Arma tu Mix";
   if (getProductType(product) === "plan") {
     return product.planFrequency === "monthly" ? "Plan mensual" : "Plan semanal";
   }
@@ -3422,7 +3426,7 @@ function MealPrepQuickView({ meal, parentProduct, purchaseProduct = parentProduc
   );
 }
 
-function ProductDetailPage({ product, image, loading, onAdd, onBackToShop, onOpenBenefit, onOpenMeal, onOpenProduct }) {
+function ProductDetailPage({ product, image, loading, qrLink, onAdd, onBackToShop, onOpenBenefit, onOpenMeal, onOpenProduct }) {
   if (loading && !product) {
     return (
       <section className="product-detail-page product-detail-state">
@@ -3436,8 +3440,8 @@ function ProductDetailPage({ product, image, loading, onAdd, onBackToShop, onOpe
     return (
       <section className="product-detail-page product-detail-state">
         <Sprout size={34} />
-        <h1>No encontramos este producto.</h1>
-        <p>Puede haber cambiado de nombre o ya no estar activo.</p>
+        <h1>{qrLink ? "Plato no disponible por ahora." : "No encontramos este producto."}</h1>
+        <p>{qrLink ? "Cuando vuelva a estar disponible, podrás abrirlo desde el mismo enlace." : "Puede que ya no esté activo."}</p>
         <button className="primary-button" type="button" onClick={onBackToShop}>
           <ArrowLeft size={18} />
           Volver a la tienda
@@ -3447,6 +3451,7 @@ function ProductDetailPage({ product, image, loading, onAdd, onBackToShop, onOpe
   }
 
   const recipeSteps = product.recipeSteps?.length ? product.recipeSteps : [];
+  const isMixDish = getProductType(product) === "mealprep";
   const includedItems = product.includedItems || [];
   const benefits = getProductBenefits(product);
   const tags = getBenefitTags(product);
@@ -3496,10 +3501,10 @@ function ProductDetailPage({ product, image, loading, onAdd, onBackToShop, onOpe
           />
           <strong>{formatPrice(product.price)}</strong>
           <ProductAvailability product={product} />
-          <ProductPurchaseButton product={product} onAdd={onAdd}>
+          {isMixDish ? <a href="/tienda#mix" className="primary-button">Elegir en Arma tu Mix</a> : <ProductPurchaseButton product={product} onAdd={onAdd}>
             <Plus size={18} />
             {product.purchaseLabel || "Agregar al pedido"}
-          </ProductPurchaseButton>
+          </ProductPurchaseButton>}
         </div>
       </section>
 
@@ -3516,7 +3521,7 @@ function ProductDetailPage({ product, image, loading, onAdd, onBackToShop, onOpe
         </div>
         )}
 
-        {isFamilyDish && (
+        {(isFamilyDish || isMixDish) && (
           <div className="product-detail-panel">
             <h2>Información nutricional</h2>
             {product.nutritionDescription && <p>{product.nutritionDescription}</p>}
@@ -3534,7 +3539,7 @@ function ProductDetailPage({ product, image, loading, onAdd, onBackToShop, onOpe
           ) : (
             <p>Ingredientes por confirmar.</p>
           )}
-          {isFamilyDish && (
+          {(isFamilyDish || isMixDish) && (
             <p className="product-allergens">
               Alérgenos: {formatAllergenCopy(product.allergens)}
             </p>
@@ -6435,6 +6440,13 @@ function App() {
     if (!silent) setAdminLoading(false);
   }
 
+  async function loadDishExport(){
+    const [meals,menu]=await Promise.all([listMealLibraryItems(),listAdminMenuItems()]);
+    if(!meals.configured||!menu.configured||meals.error||menu.error)throw Error("No pudimos cargar ambos catálogos. Intenta descargar nuevamente.");
+    return dishExportRows(meals.data,menu.data.filter(item=>item.productType==="family"),
+      item=>mealprepPublicationState({},item).published,item=>getProductAvailability(item).available);
+  }
+
   async function refreshMealLibrary({ silent = false } = {}) {
     if (!activeIsAdmin) return;
 
@@ -8535,16 +8547,9 @@ function App() {
     `Subtotal de productos: ${formatPrice(cartTotal)}.`,
     "Necesito confirmar el costo y la fecha del despacho antes de pagar."
   ].filter(Boolean).join("\n"));
-  const productsBySlug = useMemo(() => {
-    const map = new Map();
-
-    products.forEach((product) => {
-      const slug = getProductSlug(product);
-      if (slug) map.set(slug, product);
-    });
-
-    return map;
-  }, [products]);
+  const productsBySlug = useMemo(() => indexDishProducts(products,stockLetter), [products,stockLetter]);
+  const dishQrLink = isDishSlug(currentProductSlug);
+  const detailLoading = productsLoading || (currentProductSlug.startsWith("mealprep-") && stockLetter.loading);
   const currentProduct = currentProductSlug ? productsBySlug.get(currentProductSlug) : null;
   const productPreview = productPreviewSlug ? productsBySlug.get(productPreviewSlug) : null;
   const planProducts = useMemo(
@@ -8604,7 +8609,7 @@ function App() {
       updateSeoHead({
         pathname: currentPath,
         product: currentProduct,
-        productLoading: productsLoading,
+        productLoading: detailLoading,
         faqGroups,
         authRedirect: initialAuthRedirect.hasAuthParams,
         checkoutResult: Boolean(checkoutResult) || adminOpen
@@ -8617,7 +8622,7 @@ function App() {
     return () => {
       window.removeEventListener("hashchange", syncSeoHead);
     };
-  }, [currentPath, currentProduct, productsLoading, checkoutResult, adminOpen, initialAuthRedirect.hasAuthParams]);
+  }, [currentPath, currentProduct, detailLoading, checkoutResult, adminOpen, initialAuthRedirect.hasAuthParams]);
 
   useEffect(() => {
     initializeAnalytics();
@@ -10048,7 +10053,8 @@ function App() {
         <ProductDetailPage
           product={currentProduct}
           image={currentProduct ? getProductImage(currentProduct, currentProductIndex) : ""}
-          loading={productsLoading}
+          loading={detailLoading}
+          qrLink={dishQrLink}
           onAdd={addToCart}
           onBackToShop={backToShop}
           onOpenBenefit={setBenefitPreview}
@@ -11245,6 +11251,7 @@ function App() {
                             </button>
                           </div>
 
+                          <DishLinkDownloads loadRows={loadDishExport} />
                           <div className="backoffice-catalog-tools">
                             <label className="backoffice-search-field">
                               <span>Buscar mealprep</span>
@@ -11362,6 +11369,7 @@ function App() {
                               )}
 
                               <MealprepPublicationControls state={mealLibraryPublication} form={mealLibraryForm} dirty={mealLibraryFormHasUnsavedChanges} onChange={updateMealLibraryForm} priceRef={mealLibraryPriceRef} busy={mealLibrarySaving||mealLibraryPhotoUploading}/>
+                              <DishLink key={mealLibraryForm.id||"new"} kind="mix" id={mealLibraryForm.id} available={mealLibraryPublication.published} />
                               <section className="backoffice-editor-section" aria-labelledby="library-general-title">
                                 <header>
                                   <p className="eyebrow">Mealprep</p>
@@ -11486,6 +11494,7 @@ function App() {
                             </button>
                           </div>
 
+                          <DishLinkDownloads loadRows={loadDishExport} />
                           <div className="backoffice-catalog-tools">
                             <label className="backoffice-search-field">
                               <span>Buscar mealprep familiar</span>
@@ -11627,6 +11636,7 @@ function App() {
                                 Un mealprep familiar es una preparación de formato grande. Su nutrición, tags y beneficios se editan en esta ficha.
                               </p>
 
+                              <DishLink key={menuForm.id||"new"} kind="family" id={menuForm.id} available={familyProductItems.find(item=>item.id===menuForm.id)?.isActive} />
                               <div className="backoffice-editor-tabs" role="tablist" aria-label="Secciones del mealprep familiar">
                                 {[
                                   ["general", "Información general"],

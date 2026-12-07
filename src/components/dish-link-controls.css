@@ -1,0 +1,11 @@
+.dish-qr-link,.dish-qr-downloads { min-width:0; overflow-wrap:anywhere; color:var(--ink); }
+.dish-qr-link { display:grid; gap:.45rem; padding:.9rem; margin:.8rem 0; border:1px solid var(--editorial-line); background:var(--paper); }
+.dish-qr-link div,.dish-qr-downloads div { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem .85rem; }
+.dish-qr-link a { min-width:0; color:var(--beet-shadow); text-decoration:underline; text-underline-offset:.2em; }
+.dish-qr-link small { font-size:.82rem; }
+.dish-qr-downloads { margin-block:.6rem; border-block:1px solid var(--editorial-line); padding:.35rem 0; }
+.dish-qr-downloads summary { display:flex; align-items:center; gap:.55rem; cursor:pointer; min-height:44px; width:fit-content; }
+.dish-qr-downloads button,.dish-qr-link button { min-height:44px; }
+.dish-qr-downloads p { margin:.25rem 0 .5rem; }
+.dish-qr-downloads span:empty,.dish-qr-link span:empty { display:none; }
+.dish-qr-downloads :is(summary,button):focus-visible,.dish-qr-link :is(a,button):focus-visible { outline:2px solid var(--beet-shadow); outline-offset:2px; }
