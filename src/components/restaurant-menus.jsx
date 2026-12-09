@@ -10,6 +10,15 @@ const path='/api/backoffice/restaurant-menus';
 const empty={name:'',description:'',price:0,photo:'',hoverPhoto:'',isActive:false,online:false};
 
 function blockClass(block){return `menu-rich-text font-${block.font} size-${block.size}${block.bold?' is-bold':''}${block.italic?' is-italic':''}`;}
+export function RestaurantMenuDescription({menu}){
+  return menuBlocks(menu).map((block,index)=>{
+    if(!block.text.trim())return null;
+    const className=blockClass(block);
+    if(block.type==='heading')return <h4 key={index} className={className}>{block.text}</h4>;
+    if(block.type==='list')return <ul key={index} className={className}>{block.text.split(/\r?\n/).filter(line=>line.trim()).map((line,i)=><li key={i}>{line}</li>)}</ul>;
+    return <p key={index} className={className}>{block.text}</p>;
+  });
+}
 function MenuCard({menu}){
   const photos=menuPhotos(menu);
   return <article className="restaurant-menu-card">
@@ -19,13 +28,7 @@ function MenuCard({menu}){
     <div className="restaurant-menu-card-copy">
       <h3>{menu.name||'Nombre del menú'}</h3>
       {menu.price>0&&<strong>{moneyClp(menu.price)}</strong>}
-      {menuBlocks(menu).map((block,index)=>{
-        if(!block.text.trim())return null;
-        const className=blockClass(block);
-        if(block.type==='heading')return <h4 key={index} className={className}>{block.text}</h4>;
-        if(block.type==='list')return <ul key={index} className={className}>{block.text.split(/\r?\n/).filter(line=>line.trim()).map((line,i)=><li key={i}>{line}</li>)}</ul>;
-        return <p key={index} className={className}>{block.text}</p>;
-      })}
+      <RestaurantMenuDescription menu={menu}/>
     </div>
   </article>;
 }
@@ -87,6 +90,7 @@ export function RestaurantMenuAdmin({request=backofficeRequest,upload=uploadMenu
   }
   function change(patch){edit({...form,...patch});}
   const photos=menuPhotos(form),blocks=menuBlocks(form);
+  const visibility=!form?.isActive?'draft':form.online?'online':'visible';
   function movePhoto(index,offset){
     const next=[...photos];
     [next[index],next[index+offset]]=[next[index+offset],next[index]];
@@ -124,7 +128,8 @@ export function RestaurantMenuAdmin({request=backofficeRequest,upload=uploadMenu
       const saved=await request(path,form.id?'PUT':'POST',{...form,photos,descriptionBlocks:blocks,price:Number(form.price)});
       setMenus(rows=>rows.some(row=>row.id===saved.id)?rows.map(row=>row.id===saved.id?saved:row):[...rows,saved]);
       edit(null);
-      setFeedback('Borrador guardado.');
+      setFeedback(saved.isActive?(saved.online?'Menú publicado y habilitado para compra online.':'Menú publicado sin compra online.'):'Borrador guardado. El menú está oculto.');
+      window.dispatchEvent(new Event('fullness:restaurant-menus-updated'));
     }catch(error){
       setFailed(true);
       if(error.statusCode===409){
@@ -138,7 +143,7 @@ export function RestaurantMenuAdmin({request=backofficeRequest,upload=uploadMenu
     <header className="task-heading">
       <div><p className="eyebrow">Catálogo y ventas</p><h2 id="specials-admin-title">Menús especiales</h2>
         <p>Prepara la galería, la descripción y el precio de cada menú.</p></div>
-      <p>Borradores privados: todavía no aparecen en la carta ni en la tienda.</p>
+      <p>Estos menús se muestran en la tienda. La carta del local se gestiona por separado.</p>
     </header>
     {!menus ? failed?<button type="button" className="local-menu-button" onClick={()=>{setFailed(false);setFeedback('');refresh(i=>i+1);}}>Volver a intentar</button>:<p role="status">Cargando menús…</p> : <>
       {!form&&<div className="task-list-heading"><h3>Tus menús <small>({menus.length})</small></h3>
@@ -168,8 +173,21 @@ export function RestaurantMenuAdmin({request=backofficeRequest,upload=uploadMenu
               </div>
             </li>)}</ol>}
           </fieldset>
+          <fieldset className="restaurant-menu-publication">
+            <legend>Publicación y venta</legend>
+            {[
+              ['draft','Oculto (borrador)','Sólo lo puedes ver en el backoffice.'],
+              ['visible','Visible sin compra online','Se muestra en la tienda para consulta.'],
+              ['online','Visible con compra online','Se muestra en la tienda y se puede agregar al carrito.'],
+            ].map(([mode,label,help])=><label key={mode} className="restaurant-menu-publication-option">
+              <input type="radio" name="restaurant-menu-visibility" value={mode} checked={visibility===mode}
+                onChange={()=>change({isActive:mode!=='draft',online:mode==='online'})}/>
+              <span><strong>{label}</strong><small>{help}</small></span>
+            </label>)}
+            <small>Para publicar agrega portada, descripción y un precio mayor a cero.</small>
+          </fieldset>
           <div className="local-menu-actions">
-            <button type="submit" className="local-menu-button">Guardar borrador</button>
+            <button type="submit" className="local-menu-button">{visibility==='draft'?'Guardar borrador':visibility==='online'?'Publicar y habilitar compra':'Publicar sin compra'}</button>
             <button type="button" onClick={()=>{if(unchanged)edit(null);else setDiscard(true);}}>Volver al listado</button>
             {discard&&<div className="local-menu-confirm"><p>¿Salir sin guardar los cambios de este menú?</p><div className="local-menu-actions">
               <button type="button" onClick={()=>edit(null)}>Salir sin guardar</button><button type="button" onClick={()=>setDiscard(false)}>Seguir editando</button></div></div>}
@@ -179,7 +197,7 @@ export function RestaurantMenuAdmin({request=backofficeRequest,upload=uploadMenu
       </form> : <ul className="restaurant-menu-records">
         {menus.map(menu=><li key={menu.id}>
           {menu.photo&&<img width="64" height="48" src={menu.photo} alt="" loading="lazy"/>}
-          <div><strong>{menu.name}</strong><small>{menu.isActive?(menu.online?'Compra online':'Solo en el local'):'Oculto'}{menu.price>0?` · ${moneyClp(menu.price)}`:''}</small></div>
+          <div><strong>{menu.name}</strong><small>{menu.isActive?(menu.online?'Visible · Compra online':'Visible · Sin compra online'):'Oculto'}{menu.price>0?` · ${moneyClp(menu.price)}`:''}</small></div>
           <button type="button" onClick={()=>edit({...menu})}>Editar<span className="visually-hidden"> {menu.name}</span></button>
         </li>)}
       </ul>}

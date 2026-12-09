@@ -976,6 +976,7 @@ async function resolveCatalogItems(cart, {supabase = getSupabaseAdmin(), now = n
 
   const catalogItems = (data || []).map(applyLegacyCheckoutOverride);
   for (const product of catalogItems) {
+    if (product.product_type === 'menu') throw statusError(409, 'Este menú no está disponible para compra online.');
     if (product.product_type === 'mealprep') throw statusError(422, 'Los mealpreps no se venden individualmente. Asígnalos a un plan.');
     const availability = getProductAvailability(product, now);
     if (!availability.available) {

@@ -1,5 +1,6 @@
 export const RESTAURANT_MENU_FOLDER = 'images/restaurant-menus';
 export const RESTAURANT_MENU_MAX_PRICE = 9_999_999;
+export const RESTAURANT_MENU_MAX_QUANTITY = 20;
 export const RESTAURANT_MENU_PHOTO_LIMIT = 10;
 export const MENU_DESCRIPTION_LIMIT = 2400;
 export const MENU_BLOCK_LIMIT = 16;

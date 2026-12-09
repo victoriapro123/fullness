@@ -119,6 +119,7 @@ const MealprepStockProvider=({children})=>children;
 const MealprepStockStatus=()=>null;
 import {LocalMenuPage} from "./components/local-menu-page.jsx";
 import {RestaurantMenuAdmin} from "./components/restaurant-menus.jsx";
+import {RESTAURANT_MENU_MAX_QUANTITY} from "./lib/restaurant-menus.js";
 import {LocalMenuAdmin,MealprepAvailabilityAdmin} from "./components/local-menu-admin.jsx";
 import {PLAN_CONDITIONS} from "./lib/local-menu.js";
 import {customPlanRequest} from "./lib/custom-plans.js";
@@ -5197,8 +5198,8 @@ function App() {
   const [stockLetter,setStockLetter]=useState({enabled:true,loading:true,letter:null,items:[]});
   useEffect(()=>{let alive=true,sequence=0;const controller=new AbortController();
     const refresh=()=>{const current=++sequence;fetch('/api/commerce/stock-letter',{cache:'no-store',signal:controller.signal}).then(async r=>{const payload=await r.json();if(!r.ok)throw Error(payload.error||'No pudimos consultar la carta.');return payload;}).then(payload=>{if(alive&&current===sequence&&payload?.data)setStockLetter(payload.data);}).catch(error=>{if(alive&&current===sequence&&error.name!=='AbortError')setStockLetter(previous=>({...previous,enabled:true,loading:false,error:'No pudimos actualizar la carta. Vuelve a intentarlo en un momento.'}));});};
-    const visible=()=>{if(document.visibilityState==='visible')refresh();};refresh();const timer=window.setInterval(visible,60000);document.addEventListener('visibilitychange',visible);window.addEventListener('fullness:mealprep-published',refresh);
-    return()=>{alive=false;controller.abort();window.clearInterval(timer);document.removeEventListener('visibilitychange',visible);window.removeEventListener('fullness:mealprep-published',refresh);};
+    const visible=()=>{if(document.visibilityState==='visible')refresh();};refresh();const timer=window.setInterval(visible,60000);document.addEventListener('visibilitychange',visible);window.addEventListener('fullness:mealprep-published',refresh);window.addEventListener('fullness:restaurant-menus-updated',refresh);
+    return()=>{alive=false;controller.abort();window.clearInterval(timer);document.removeEventListener('visibilitychange',visible);window.removeEventListener('fullness:mealprep-published',refresh);window.removeEventListener('fullness:restaurant-menus-updated',refresh);};
   },[]);
   const [, refreshAvailability] = useState(0);
   useEffect(() => {
@@ -8566,7 +8567,7 @@ function App() {
   );
 
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
-  const isMixCart=cart.every(item=>item.kind==='mealprep'||getProductType(item)==='family');
+  const isMixCart=cart.every(item=>item.kind==='mealprep'||item.kind==='menu'||getProductType(item)==='family');
   const mixCalculation=mixTotals(cart);
   const mixDiscount=isMixCart?(mixQuote?.discount??mixCalculation.discount):0;
   const deliveryQuote = isMixCart?mixDeliveryQuote(checkoutForm):getDeliveryQuote(checkoutForm);
@@ -8735,10 +8736,12 @@ function App() {
   function setMixQuantity(product,quantity){
     if(checkoutSubmitting||!Number.isSafeInteger(quantity)||quantity<0||quantity>1000)return;
     const added=quantity-(cart.find(i=>i.id===product.id)?.qty||0);
-    if(product.kind==='mealprep'&&added>0&&cart.some(isPlanProduct)){
+    if((product.kind==='mealprep'||product.kind==='menu')&&added>0&&cart.some(isPlanProduct)){
       setCheckoutMessage('Tu selección conserva un plan anterior. Puedes terminar ese pedido o quitar el plan para comenzar un mix de platos individuales. No perderás su contenido al cerrar esta ventana.');setCartOpen(true);return;
     }
     if(product.kind==='mealprep'&&product.availableForPlans===false&&added>0)return;
+    if(product.kind==='menu'&&added>0&&(quantity>RESTAURANT_MENU_MAX_QUANTITY||
+      !stockLetter.restaurantMenus?.some(menu=>menu.id===product.id&&menu.isActive===true&&menu.online===true)))return;
     if(added>0){
       const item=buildAnalyticsItem(product,added);
       trackEvent("add_to_cart",{currency:"CLP",value:item.price*added,items:[item]});

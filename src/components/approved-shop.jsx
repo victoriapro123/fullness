@@ -4,6 +4,9 @@ import references from './approved-shop-reference.json';
 import './approved-shop-host.css';
 import shopDetailCss from './approved-shop-detail.css?inline';
 import {MIX_CATEGORIES,mixCategory,mixPhotos,publicAllergens,MIX_DELIVERY_NOTICE} from '../lib/mix-commerce.js';
+import {menuPhotos,RESTAURANT_MENU_MAX_QUANTITY} from '../lib/restaurant-menus.js';
+import {RestaurantMenuDescription} from './restaurant-menus.jsx';
+import restaurantMenuCss from './restaurant-menus-shop.css?inline';
 import box from '../assets/ecommerce/fullness-hero-box-curated-cutout-v1.png';
 import botanical from '../assets/coliflor-hero-planes.png';
 import {buildAnalyticsItem,trackEvent} from '../lib/analytics.js';
@@ -27,7 +30,7 @@ export function ApprovedShop({data,families=[],cart,onQuantity,onCart,onMember,o
   if(!host)return;
   const shadow=host.shadowRoot||host.attachShadow({mode:'open'}),ref=references[mobile?1:0];
   shadow.innerHTML=`<style>${ref.css}\n${bridgeCss}\n${intrinsicSizingCss}
-${shopDetailCss}</style><div class="approved-page"><div id="shop-header-slot">${assetHtml(ref.header)}</div><main id="inicio"><div id="approved-hero"></div><div id="approved-sections">${assetHtml(ref.sections)}</div><div id="approved-product-detail" hidden></div></main>${assetHtml(ref.footer)}<div id="approved-overlays"></div><div id="approved-selection"></div></div>`;
+${shopDetailCss}\n${restaurantMenuCss}</style><div class="approved-page"><div id="shop-header-slot">${assetHtml(ref.header)}</div><main id="inicio"><div id="approved-hero"></div><div id="approved-sections"><div id="approved-restaurant-menus"></div>${assetHtml(ref.sections)}</div><div id="approved-product-detail" hidden></div></main>${assetHtml(ref.footer)}<div id="approved-overlays"></div><div id="approved-selection"></div></div>`;
   const hero=shadow.getElementById('approved-hero');
   if(mobile)hero.innerHTML=assetHtml(ref.hero);else hero.attachShadow({mode:'open'}).innerHTML=`<style>${ref.heroCss}</style><div class="route-shop"><div class="shop-page-shell"><section class="meal-prep-shop shop-commerce-page">${assetHtml(ref.hero)}</section></div></div>`;
   const page=shadow.querySelector('.approved-page');
@@ -56,7 +59,9 @@ ${shopDetailCss}</style><div class="approved-page"><div id="shop-header-slot">${
  function modal(ref,open){if(!ref.current)return;if(open&&!ref.current.open)ref.current.showModal();else if(!open&&ref.current.open)ref.current.close();}
 useEffect(()=>modal(filterRef,filtersOpen),[filtersOpen,surface]);useEffect(()=>modal(menuRef,menuOpen),[menuOpen,surface]);useEffect(()=>modal(cartRef,cartOpen),[cartOpen,surface]);
  useEffect(()=>{const label=root?.querySelector('#category-trigger strong');if(label)label.textContent=`${filter} ▾`;},[filter,surface]);
- useEffect(()=>{if(!root)return;const hash=location.hash.slice(1);if(hash==='mix'||hash==='familiares'||hash==='como-funciona')root.getElementById(hash)?.scrollIntoView();},[root]);
+ const specials=(data?.restaurantMenus||[]).filter(menu=>menu.isActive===true);
+ const hasSpecials=specials.length>0;
+ useEffect(()=>{if(!root)return;const hash=location.hash.slice(1);if(['mix','familiares','como-funciona'].includes(hash)||(hash==='menus-especiales'&&hasSpecials))root.getElementById(hash)?.scrollIntoView();},[root,hasSpecials]);
  useLayoutEffect(()=>{
   if(!root)return;
   const section=root.getElementById('approved-product-detail');
@@ -84,12 +89,37 @@ useEffect(()=>modal(filterRef,filtersOpen),[filtersOpen,surface]);useEffect(()=>
   productReturn.current={trigger,y:window.scrollY};setPhoto(0);setDetail(item);
  }
  function closeDetail(){setDetail(null);}
- function quantity(item){const qty=selected(item.id);return <div className="qty"><button type="button" disabled={!qty||checkout.submitting} aria-label={`Quitar ${item.name}`} onClick={()=>onQuantity(item,Math.max(0,qty-1))}>−</button><output aria-label={`Cantidad de ${item.name}`}>{qty}</output><button type="button" disabled={checkout.submitting||qty>=1000} aria-label={`Agregar ${item.name}`} onClick={()=>onQuantity(item,qty+1)}>+</button></div>;}
+ function quantity(item){const qty=selected(item.id),max=item.kind==='menu'?RESTAURANT_MENU_MAX_QUANTITY:1000;return <div className="qty"><button type="button" disabled={!qty||checkout.submitting} aria-label={`Quitar ${item.name}`} onClick={()=>onQuantity(item,Math.max(0,qty-1))}>−</button><output aria-label={`Cantidad de ${item.name}`}>{qty}</output><button type="button" disabled={checkout.submitting||qty>=max} aria-label={`Agregar ${item.name}`} onClick={()=>onQuantity(item,qty+1)}>+</button></div>;}
  function card(item){const photos=mixPhotos(item);return <article className="card" key={item.id}><button type="button" className="card-photo" onClick={event=>showProduct(item,event.currentTarget)} aria-label={`Ver fotos de ${item.name}`}>{photos[0]?<img src={photos[0]} alt={`${item.name}, plato montado`} width="640" height="480" loading="lazy"/>:<span className="photo-placeholder">FULLNESS LAB</span>}{photos[1]&&<img className="second" src={photos[1]} alt="" aria-hidden="true" width="640" height="480" loading="lazy"/>}<span className="photo-caption">VER LAS DOS FOTOS ↗</span></button><div className="card-copy"><span className="category">{item.kind==='family'?(item.servingLabel||'Para compartir'):`${item.category} · Individual`}</span><h3>{item.name}</h3><p className="price">{money(item.price)}</p><button type="button" className="card-link" onClick={event=>showProduct(item,event.currentTarget)}>Ver el plato</button>{quantity(item)}</div></article>;}
  const closeButton=(label,fn)=><button className="close" type="button" onClick={fn} aria-label={label}>×</button>;
  const nav=<nav className="menu-links" aria-label="Menú móvil"><a href="#mix">ARMA TU MIX</a><a href="/comunidad">COMUNIDAD</a><a href="/quienes-somos">NOSOTROS</a><a href="#contacto">CONTACTO</a><a href="#" data-member>ACCESO MIEMBROS</a></nav>;
  const photos=detail?mixPhotos(detail):[];
  return <><div ref={setHost} data-testid="approved-shop"/>{root&&<>
+  {hasSpecials&&createPortal(<section className="shop-special-menus" id="menus-especiales" aria-labelledby="shop-special-menus-heading">
+    <p className="eyebrow">Para celebrar</p>
+    <h2 id="shop-special-menus-heading">Menús especiales</h2>
+    {specials.map(menu=>{
+      const [cover,...otherPhotos]=menuPhotos(menu);
+      const product={...menu,kind:'menu',image:cover};
+      const qty=selected(menu.id);
+      return <article className="shop-special-menu" key={menu.id}>
+        {cover&&<img className="shop-special-cover" src={cover} alt={`Afiche de ${menu.name}`} />}
+        <div className="shop-special-info">
+          <h3>{menu.name}</h3>
+          <strong className="shop-special-price">{money(menu.price)}</strong>
+          {menu.online===true ? <button className="button shop-special-buy" type="button" disabled={checkout.submitting||qty>=RESTAURANT_MENU_MAX_QUANTITY}
+            onClick={()=>{onQuantity(product,qty+1);onCart();}}>Agregar al carrito<span className="sr-only">: {menu.name}</span></button>
+            : <p className="shop-special-status">Disponible para consulta · Sin compra online</p>}
+          <h4>Qué incluye</h4>
+          <div className="shop-special-description"><RestaurantMenuDescription menu={menu}/></div>
+          {otherPhotos.length>0&&<details className="shop-special-gallery">
+            <summary>Ver más fotos ({otherPhotos.length})</summary>
+            <div>{otherPhotos.map((url,i)=><img key={url} src={url} alt={`${menu.name}, foto ${i+2}`} loading="lazy"/>)}</div>
+          </details>}
+        </div>
+      </article>;
+    })}
+  </section>,root.getElementById('approved-restaurant-menus'))}
   {createPortal(<>{MIX_CATEGORIES.map(c=><button type="button" className="filter" key={c} aria-pressed={filter===c} onClick={()=>setFilter(c)}>{c.toUpperCase()}</button>)}</>,root.querySelector('.filters'))}
   {createPortal(<>{items.filter(i=>filter==='Todos'||i.category===filter).map(card)}{(!items.length||data.error)&&<p className="empty" role="status">{data.loading?'Cargando nuestras preparaciones…':data.error||'Pronto tendremos nuevas preparaciones disponibles.'}</p>}{items.length>0&&filter!=='Todos'&&!items.some(i=>i.category===filter)&&<p className="empty" role="status">Por ahora no tenemos platos disponibles en esta categoría.</p>}</>,root.getElementById('products'))}
   {createPortal(<>{products.filter(i=>i.kind==='family').map(card)}{!families.length&&<p className="empty">Pronto tendremos nuevas preparaciones para compartir.</p>}</>,root.getElementById('families'))}
@@ -148,9 +178,9 @@ function DockIcon({type}){
 function ShopCheckout({cart,quantity,onQuantity,onMember,checkout}){
  const {form,onChange,onSubmit,submitting,message,total,subtotal,discount,units,rewards,quoteBusy,quoteError}=checkout;
  if(!cart.length)return <div className="empty"><p>Tu selección comienza con un plato.</p></div>;
- return <form onSubmit={onSubmit}><p className="cart-note">Combina meal preps y familiares. Tú eliges las cantidades.</p><fieldset disabled={submitting} style={{border:0,padding:0,margin:0}}>{cart.map(p=><article className="cart-row" key={p.id}>{mixPhotos(p)[0]?<img src={mixPhotos(p)[0]} alt={p.name}/>:<span className="cart-image-placeholder" aria-label={p.name}>FULLNESS LAB</span>}<div><h3>{p.name}</h3><small>{p.kind==='mealprep'?'Individual':'Familiar'} · {money(p.price)} por unidad</small>{quantity(p)}</div><div><span className="price">{money(p.price*p.qty)}</span><button className="cart-remove" type="button" onClick={()=>onQuantity(p,0)}>Eliminar</button></div></article>)}
+ return <form onSubmit={onSubmit}><p className="cart-note">{cart.some(p=>p.kind==='menu')?'Revisa tu selección y cómo prefieres recibirla.':'Combina meal preps y familiares. Tú eliges las cantidades.'}</p><fieldset disabled={submitting} style={{border:0,padding:0,margin:0}}>{cart.map(p=><article className="cart-row" key={p.id}>{mixPhotos(p)[0]?<img src={mixPhotos(p)[0]} alt={p.name}/>:<span className="cart-image-placeholder" aria-label={p.name}>FULLNESS LAB</span>}<div><h3>{p.name}</h3><small>{p.kind==='menu'?'Menú especial':p.kind==='mealprep'?'Individual':'Familiar'} · {money(p.price)} por unidad</small>{quantity(p)}</div><div><span className="price">{money(p.price*p.qty)}</span><button className="cart-remove" type="button" onClick={()=>onQuantity(p,0)}>Eliminar</button></div></article>)}
  <div className="totals" aria-live="polite"><p><span>Subtotal productos</span><span>{money(subtotal)}</span></p><p className="discount"><span>Descuento Fullness Rewards{discount?` · ${rewards?.rate||10}%`:''}</span><span>{discount?'−':''}{money(discount)}</span></p><p className="grand"><span>TOTAL PRODUCTOS</span><strong>{money(total)}</strong></p></div>
- <div className="reward-progress">{discount?rewards?.rate===35?'¡Tu constancia tiene recompensa! Aplicamos un 35% a tus platos elegibles.':'¡Tu mix tiene recompensa! Aplicamos un 10% a tus meal preps individuales.':`Agrega ${Math.max(0,24-units)} platos individuales más y accede a un 10% de descuento sobre los platos elegibles. Puedes comprar tu selección actual sin mínimo.`}{rewards?.message&&<p>{rewards.message}</p>}<button type="button" onClick={onMember}>Accede a tu cuenta para seguir tus beneficios</button></div>
+ {(!cart.every(p=>p.kind==='menu'))&&<div className="reward-progress">{discount?rewards?.rate===35?'¡Tu constancia tiene recompensa! Aplicamos un 35% a tus platos elegibles.':'¡Tu mix tiene recompensa! Aplicamos un 10% a tus meal preps individuales.':`Agrega ${Math.max(0,24-units)} platos individuales más y accede a un 10% de descuento sobre los platos elegibles. Puedes comprar tu selección actual sin mínimo.`}{rewards?.message&&<p>{rewards.message}</p>}<button type="button" onClick={onMember}>Accede a tu cuenta para seguir tus beneficios</button></div>}
  <fieldset className="delivery-options"><legend>¿CÓMO QUIERES RECIBIR TU PEDIDO?</legend><label><input type="radio" name="mode" value="pickup" checked={form.mode==='pickup'} onChange={onChange}/>Retiro en tienda — sin costo</label><label><input type="radio" name="mode" value="delivery" checked={form.mode==='delivery'} onChange={onChange}/>Despacho a domicilio — costo adicional</label><p className="shipping-copy">{form.mode==='pickup'?'Av. La Dehesa 1844, Local 204. Te contactaremos para coordinar el retiro de tu pedido.':'Te informaremos el valor del despacho para tu aprobación antes de coordinar el envío.'}</p></fieldset>
  <div className="cart-fields"><label>Nombre<input required name="name" value={form.name} onChange={onChange} autoComplete="name"/></label><label>Teléfono<input required type="tel" name="phone" value={form.phone} onChange={onChange} autoComplete="tel" minLength={8}/></label><label className="wide">Correo<input required type="email" name="email" value={form.email} onChange={onChange} autoComplete="email"/></label>{form.mode==='delivery'&&<><label className="wide">Dirección de despacho<input required name="address" value={form.address} onChange={onChange} autoComplete="street-address" minLength={5}/></label><label className="wide">Comuna<input required name="comuna" value={form.comuna} onChange={onChange} autoComplete="address-level2" minLength={2}/></label></>}<label className="wide">Notas<textarea name="instructions" value={form.instructions} onChange={onChange} rows="2"/></label></div>
  <p className="shipping-copy">{MIX_DELIVERY_NOTICE}</p>

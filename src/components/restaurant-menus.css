@@ -47,4 +47,9 @@
 .restaurant-menu-preview-photos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.35rem; }
 .restaurant-menu-preview-photos img { width:100%; height:auto; display:block; }
 .restaurant-menu-preview-photos img:first-child { grid-column:1/-1; }
+.restaurant-menu-admin .restaurant-menu-publication { padding:clamp(.8rem,2.5vw,1.25rem); min-width:0; margin:0; }
+.restaurant-menu-admin label.restaurant-menu-publication-option { display:flex; align-items:flex-start; gap:.7rem; padding:.7rem; border:1px solid var(--editorial-line); }
+.restaurant-menu-admin .restaurant-menu-publication-option input { width:1.15rem; min-height:0; margin:.2rem 0 0; flex:none; accent-color:var(--fullness-plum); }
+.restaurant-menu-publication-option:has(input:checked) { background:var(--fullness-highlight-faint); }
+.restaurant-menu-publication-option small { display:block; margin-top:.2rem; }
 @media(max-width:640px){.menu-block-toolbar { grid-template-columns:repeat(2,minmax(0,1fr)); }}

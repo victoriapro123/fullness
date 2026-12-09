@@ -163,7 +163,7 @@ export async function sendOrderNotificationEmail({order, items, supabase}) {
   const orderLines = (items || []).map((item) => {
     const snapshot = item.product_snapshot || {};
     const isMix = snapshot.purchaseModel === "mix_v1" || customer.purchaseModel === "mix_v1";
-    const label = snapshot.productType === "family" ? "Plato familiar"
+    const label = snapshot.productType === "menu" ? "Menú especial" : snapshot.productType === "family" ? "Plato familiar"
       : snapshot.productType === "mealprep" && isMix ? "Arma tu Mix"
       : "";
     return `${item.quantity}x ${item.product_name}${label ? ` — ${label}` : ""}`;

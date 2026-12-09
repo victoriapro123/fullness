@@ -1,6 +1,7 @@
 import {assertOwnerBackofficeRequest} from '../../server/backoffice-access.mjs';
 import {readJsonBody} from '../../server/mercadopago-checkout.mjs';
 import {listRestaurantMenus,saveRestaurantMenu} from '../../server/restaurant-menus.mjs';
+import {saleAuthorityEnabled} from '../../server/mealprep-sale-capacity.mjs';
 
 export default async function handler(req,res) {
   res.setHeader('Content-Type','application/json; charset=utf-8');
@@ -13,9 +14,9 @@ export default async function handler(req,res) {
   try {
     const {supabase}=await assertOwnerBackofficeRequest(req);
     const input=req.method==='GET'?null:await readJsonBody(req);
-    if (input?.isActive===true || input?.online===true) {
+    if (input?.online===true && !await saleAuthorityEnabled(supabase)) {
       res.statusCode=409;
-      return res.end(JSON.stringify({error:'Por ahora puedes guardar menús como borradores.'}));
+      return res.end(JSON.stringify({error:'La compra online no está disponible en este momento.'}));
     }
     const data=req.method==='GET' ? await listRestaurantMenus(supabase,{admin:true})
       : await saveRestaurantMenu(supabase,input,{editing:req.method==='PUT'});

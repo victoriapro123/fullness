@@ -8,6 +8,7 @@ import {saleDigest,SALE_AUTHORITY} from '../server/mealprep-sale-capacity.mjs';
 import {getDeliveryQuote,serializeDeliveryQuote} from '../src/lib/delivery-rates.js';
 import {reconcileSaleCheckout} from '../server/mealprep-sale-recovery.mjs';
 import {authorizeTestCheckoutSession} from '../server/mercadopago-test-checkout.mjs';
+import {listRestaurantMenus} from '../server/restaurant-menus.mjs';
 const modulePath=process.argv[process.argv.indexOf('--pglite-module')+1];
 assert.ok(process.argv.includes('--pglite-module'));
 const {PGlite}=await import(pathToFileURL(modulePath).href),db=new PGlite();
@@ -77,9 +78,11 @@ try{
  // Integer CLP discounts preserve exact totals even for a custom odd-number price.
  const rows=[{product_id:id(1),product_name:'Odd price',quantity:3,unit_price_clp:9801,product_snapshot:{purchaseModel:'mix_v1',productType:'mealprep'}},{product_id:id(2),product_name:'Family',quantity:1,unit_price_clp:18800,product_snapshot:{purchaseModel:'mix_v1',productType:'family'}}];
  const discounted=mixPaymentItems(rows,2940);assert.equal(discounted.reduce((n,i)=>n+i.quantity*i.unit_price,0),45263);assert.ok(discounted.every(i=>Number.isInteger(i.unit_price)));assert.equal(discounted.find(i=>i.id===id(2)).unit_price,18800);
- // Freeze only the test database's clock expression; production always uses DB now().
+ // Keep the fixture's quote month and newly inserted order dates on the same clock.
+ // Production always uses DB now().
  const fn=(await db.query("select pg_get_functiondef('quote_fullness_mix_rewards(uuid,integer,bigint,uuid)'::regprocedure) d")).rows[0].d;
- const freeze=async(when)=>db.exec(fn.replace("(now() at time zone 'America/Santiago')",`timestamp '${when}'`));
+ const freeze=async(when)=>db.exec(fn.replace("(now() at time zone 'America/Santiago')",`timestamp '${when}'`) +
+  `; alter table orders alter column ordered_at set default (timestamp '${when}' at time zone 'America/Santiago');`);
  await freeze('2026-11-25 12:00:00');
  const seed=async(n,date,units,status='approved',user=id(90))=>db.query("insert into orders(id,checkout_mode,status,payment_status,paid_at,rewards_user_id,rewards_eligible_units,total_clp) values($1,'live','confirmed',$2,$3,$4,$5,9800)",[id(n),status,date,user,units]);
  await seed(200,'2026-11-03T13:00:00Z',2);await seed(201,'2026-11-04T13:00:00Z',4);
@@ -146,5 +149,31 @@ try{
  console.log('PASS private TEST mix/family/24 discount, owner binding, persisted token ID, identical retry, wrong-owner/new-key denial, test payment settlement, no mails and unchanged capacity. Synthetic provider only.');
  await db.query("update checkout_test_sessions set expires_at=now()-interval '1 minute' where id=$1",[sessionId]);
  await assert.rejects(createCheckoutPreference(privateBase),e=>e.code==='TEST_SESSION_INVALID');assert.equal(testCreates,1);
+ // Use the same schema deployed for special menus and the synthetic payment gateway above.
+ await db.exec('alter table menu_items add column created_at timestamptz not null default now()');
+ for(const file of ['20261201205002_restaurant_commerce_menus.sql','20261207131721_restaurant_menu_gallery_and_rich_description.sql'])await db.exec(await readFile('supabase/migrations/'+file,'utf8'));
+ const menuId=id(850), menu=[{slug:'menu-navidad-fixture',quantity:1}];
+ await db.query("insert into menu_items(id,slug,name,description,photo_url,price_clp,is_active,product_type) values($1,$2,'Menú Navideño','Menú para 8.','/portada.jpg',139900,false,'menu')",[menuId,menu[0].slug]);
+ assert.deepEqual(await listRestaurantMenus(supabase),[]);
+ await assert.rejects(quote(menu),/producto cambió/);
+ await db.query('update menu_items set is_active=true where id=$1',[menuId]);
+ assert.equal((await listRestaurantMenus(supabase))[0].online,false);
+ await assert.rejects(quote(menu),/producto cambió/);
+ await db.query('update menu_items set online_order_enabled=true where id=$1',[menuId]);
+ const [onlineMenu]=await listRestaurantMenus(supabase);assert.equal(onlineMenu.online,true);assert.ok(!('revision' in onlineMenu));
+ const navQuote=await quote(menu);assert.equal(navQuote.amount,139900);assert.equal(navQuote.discount,0);assert.equal(navQuote.currency,'CLP');
+ await assert.rejects(quote([{...menu[0],quantity:21}]),/revisa el carrito|cantidad/i);
+ await assert.rejects(quote(menu,{expectedAmount:139901}),/total cambió/);
+ const menuMixed=[...menu,{...base.cart[0],quantity:24}];
+ const navMixed=await quote(menuMixed);
+ assert.equal(navMixed.discount,23520);assert.equal(navMixed.amount,351580);
+ const navPurchase=await createCheckoutPreference({...base,cart:menuMixed,checkoutKey:id(851),expectedAmount:351580});
+ const navRows=(await db.query('select product_id,product_snapshot from order_items where order_id=$1',[navPurchase.orderId])).rows;
+ assert.equal(navRows.find(row=>row.product_id===menuId).product_snapshot.productType,'menu');
+ assert.deepEqual(preferences.get(navPurchase.preferenceId).items.find(row=>row.id===menuId),{id:menuId,title:'Menú Navideño',quantity:1,unit_price:139900,currency_id:'CLP'});
+ await db.query('update menu_items set is_active=false,online_order_enabled=false where id=$1',[menuId]);
+ assert.deepEqual(await listRestaurantMenus(supabase),[]);
+ await assert.rejects(createCheckoutPreference({...base,cart:menu,checkoutKey:id(852),expectedAmount:139900}),/producto cambió/);
+ console.log('PASS Menú especial: oculto / visible / comprable, cotización CLP, pedido con menú sin descuento y preferencia sintética, sin cobros reales.');
  console.log('PASS mix 1/6/23/24/25, mixed family exclusion, separate delivery, authoritative SQL totals, integer MP prices, verified identity, paid weekly accumulation, refunds/month reset, concurrent one-time benefit, replay/recovery/payment and unchanged library/inventory. Synthetic only.');
 }finally{await db.close();}

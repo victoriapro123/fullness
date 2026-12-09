@@ -2,6 +2,7 @@ import {randomUUID,createHash} from 'node:crypto';
 import {normalizeCustomPlan} from './custom-plans.mjs';
 import {getProductAvailability} from '../src/lib/product-availability.js';
 import {normalizeMixItem} from './mix-commerce.mjs';
+import {canOrderRestaurantMenu,RESTAURANT_MENU_MAX_QUANTITY} from '../src/lib/restaurant-menus.js';
 export const SALE_AUTHORITY='fullness_sale_capacity_v1';
 export const uuid=s=>typeof s==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(s);
 export const saleError=(message,statusCode=409)=>Object.assign(Error(message),{statusCode});
@@ -33,7 +34,7 @@ export async function resolveSaleCart(cart,{supabase,now=new Date()}){
    lines.push({product:{...menu,name:entry.title,description:entry.description,photo_url:entry.photoUrl,secondary_photo_url:entry.secondaryPhotoUrl,ingredients:entry.ingredients,allergens:entry.allergens,nutrition_facts:entry.nutritionFacts,nutrition_description:entry.nutritionDescription},quantity:choice.quantity,total:price*choice.quantity});continue;
   }
   if(raw.kind!=='custom_plan'){
-   const product=all.data.find(p=>p.slug===raw.slug&&p.product_type==='family');if(!product||!Number.isSafeInteger(raw.quantity)||raw.quantity<1||raw.quantity>20||Number(product.price_clp)<=0||!getProductAvailability(product,now).available)throw saleError('Un producto cambió. Revisa el carrito.');
+   const product=all.data.find(p=>p.slug===raw.slug&&(p.product_type==='family'||canOrderRestaurantMenu(p)));if(!product||!Number.isSafeInteger(raw.quantity)||raw.quantity<1||raw.quantity>RESTAURANT_MENU_MAX_QUANTITY||Number(product.price_clp)<=0||!getProductAvailability(product,now).available)throw saleError('Un producto cambió. Revisa el carrito.');
    lines.push({product,quantity:raw.quantity,total:Number(product.price_clp)*raw.quantity});continue;
   }
   const plan=normalizeCustomPlan(raw);if(!current.letter||plan.letterId!==current.letter.id||plan.revision!==current.letter.revision)throw saleError('La carta cambió. Revisa tu selección antes de pagar.');
